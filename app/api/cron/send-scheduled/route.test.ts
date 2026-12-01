@@ -99,7 +99,7 @@ test("automatic dispatch modes are rejected outside their Eastern windows", () =
   assert.match(source, /dispatched: 0/);
   assert.match(
     source,
-    /status: "scheduled",[\s\S]*lte: mode === "recovery" \? recoveryCutoff : now/,
+    /findDueOutreach\(\s*mode, now,/,
   );
 });
 

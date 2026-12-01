@@ -320,18 +320,7 @@ test("normal morning dispatch and exceptional recovery stay distinct", () => {
     route,
     /status: "queued",\s+claimedAt: \{ gt: staleBefore \}/,
   );
-  assert.match(
-    route,
-    /status: "scheduled",\s+nextAttemptAt: \{\s+lte: mode === "recovery" \? recoveryCutoff : now/,
-  );
-  assert.match(
-    route,
-    /status: "retry_scheduled",\s+nextAttemptAt: \{ lte: now \}/,
-  );
-  assert.match(
-    route,
-    /status: "queued",\s+nextAttemptAt: \{ lte: now \},\s+OR:/,
-  );
+  assert.match(route, /findDueOutreach\(\s*mode, now,/);
   assert.match(
     route,
     /status: "sending",\s+nextAttemptAt: \{ lte: now \},\s+claimedAt: \{ lte: staleBefore \}/,
