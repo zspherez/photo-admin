@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { isValidCronAuthorization } from "@/lib/cron-auth";
 import { db } from "@/lib/db";
+import { findDueOutreach } from "@/lib/scheduledOutreachDue";
 import { dispatchScheduledOutreach } from "@/lib/sendOutreach";
 import { dispatchScheduledArbitraryEmail } from "@/lib/sendArbitraryEmail";
 import { dispatchDueSentMailCopies } from "@/lib/sentMailCopy";
@@ -94,34 +95,9 @@ export async function GET(request: NextRequest) {
     }[];
     try {
       const [outreachDue, arbitraryDue] = await Promise.all([
-        db.outreach.findMany({
-          where: {
-            OR: [
-              {
-                status: "scheduled",
-                nextAttemptAt: {
-                  lte: mode === "recovery" ? recoveryCutoff : now,
-                },
-              },
-              {
-                status: "retry_scheduled",
-                nextAttemptAt: { lte: now },
-              },
-              {
-                status: "queued",
-                nextAttemptAt: { lte: now },
-                OR: [{ claimedAt: null }, { claimedAt: { lte: staleBefore } }],
-              },
-            ],
-          },
-          select: { id: true, nextAttemptAt: true, createdAt: true },
-          orderBy: [
-            { nextAttemptAt: "asc" },
-            { createdAt: "asc" },
-            { id: "asc" },
-          ],
-          take: Math.min(10, SCHEDULED_DISPATCH_MAX_ROWS - results.length),
-        }),
+        findDueOutreach(
+          mode, now, Math.min(10, SCHEDULED_DISPATCH_MAX_ROWS - results.length),
+        ),
         isCustomEmailDispatchWindow(now)
           ? db.arbitraryEmail.findMany({
               where: {

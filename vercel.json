@@ -15,9 +15,19 @@
       "experimentalTriggers": [
         { "type": "queue/v2beta", "topic": "custom-email-dispatch" }
       ]
+    },
+    "app/api/queues/outreach/route.ts": {
+      "experimentalTriggers": [
+        { "type": "queue/v2beta", "topic": "outreach-dispatch" }
+      ]
     }
   },
   "schedules": {
+    "outreach-poller": {
+      "schedule": "*/15 9-13 * * *",
+      "timezone": "America/New_York",
+      "topic": "outreach-dispatch"
+    },
     "custom-email-recovery": {
       "schedule": "*/15 9-15 * * 1-5",
       "timezone": "America/New_York",
