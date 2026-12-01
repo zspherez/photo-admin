@@ -4,8 +4,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { Card, CardBody } from "@/components/ui/card";
-import { formatShowDate } from "@/lib/formatDate";
-import { loadFestivalRuns } from "@/lib/festivalRuns";
+import { formatFestivalRunDates, groupFestivalRunAppearances, loadFestivalRuns } from "@/lib/festivalRuns";
 import { readFestivalRunPitchTemplate, renderFestivalRunPitch } from "@/lib/festivalRunPitch";
 import { formatCustomEmailScheduleInput, getNextNormalOutreachDispatch } from "@/lib/schedule";
 import { ComposeEmailForm } from "@/app/emails/new/compose-email-form";
@@ -46,10 +45,9 @@ export default async function FestivalRunComposePage({
         This email uses the <Link href="/festival-runs/template" className="underline">festival run pitch template</Link>.
       </p>
       <ul className="mt-4 text-sm text-zinc-600 dark:text-zinc-400">
-        {run.shows.map((show) => (
-          <li key={show.id}>
-            {formatShowDate(show.date)} · {show.city}
-            {show.state ? `, ${show.state}` : ""} · {show.eventName || show.venueName}
+        {groupFestivalRunAppearances(run.shows).map((festival) => (
+          <li key={festival.name}>
+            {formatFestivalRunDates(festival.dates)} · {festival.locations.join(" / ")} · {festival.name}
           </li>
         ))}
       </ul>

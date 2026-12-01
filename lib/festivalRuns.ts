@@ -1,5 +1,6 @@
 import { easternDateOnly, parseDateOnly } from "@/lib/calendarDate";
 import { db } from "@/lib/db";
+import { formatShowDate } from "@/lib/formatDate";
 
 export function festivalRunWindow(now: Date = new Date()): {
   start: Date;
@@ -22,6 +23,48 @@ export function festivalRunDaysAhead(now: Date = new Date()): number {
 export function festivalRunName(name: string): string {
   return name.normalize("NFKC").trim().toLocaleLowerCase("en-US")
     .replace(/\s+/g, " ").replace(/\s+(festival|fest)$/, "");
+}
+
+export function groupFestivalRunAppearances(shows: Array<{
+  date: Date;
+  eventName: string | null;
+  venueName: string;
+  city: string;
+  state: string | null;
+  countryCode: string | null;
+}>) {
+  const groups = new Map<string, { name: string; dates: Date[]; locations: string[] }>();
+  for (const show of shows) {
+    const name = show.eventName || show.venueName;
+    const key = festivalRunName(name);
+    const group = groups.get(key) ?? { name, dates: [], locations: [] };
+    group.dates.push(show.date);
+    const location = `${show.city}${show.state ? `, ${show.state}` : ""}${show.countryCode ? ` (${show.countryCode})` : ""}`;
+    if (!group.locations.includes(location)) group.locations.push(location);
+    groups.set(key, group);
+  }
+  return [...groups.values()].map((group) => ({
+    ...group,
+    dates: [...new Map(group.dates.map((date) =>
+      [date.toISOString().slice(0, 10), date],
+    )).values()].sort((a, b) => a.getTime() - b.getTime()),
+  })).sort((a, b) => a.dates[0].getTime() - b.dates[0].getTime());
+}
+
+export function formatFestivalRunDates(dates: Date[]): string {
+  if (!dates.length) throw new Error("Festival appearance requires a date");
+  if (dates.length === 1) return formatShowDate(dates[0]);
+  const consecutive = dates.slice(1).every((date, index) =>
+    date.getTime() - dates[index].getTime() === 86_400_000,
+  );
+  if (!consecutive) return dates.map((date) => formatShowDate(date)).join("; ");
+  const first = dates[0];
+  const last = dates[dates.length - 1];
+  const startOptions: Intl.DateTimeFormatOptions | undefined =
+    first.getUTCFullYear() === last.getUTCFullYear()
+      ? { weekday: "short", month: "short", day: "numeric" }
+      : undefined;
+  return `${formatShowDate(first, startOptions)} – ${formatShowDate(last)}`;
 }
 
 export function groupFestivalRuns<
