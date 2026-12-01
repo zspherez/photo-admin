@@ -3,7 +3,7 @@ import Link from "next/link";
 import { cookies } from "next/headers";
 import { Card, CardBody } from "@/components/ui/card";
 import { formatShowDate } from "@/lib/formatDate";
-import { festivalRunWindow, loadFestivalRuns } from "@/lib/festivalRuns";
+import { formatFestivalRunDates, festivalRunWindow, groupFestivalRunAppearances, loadFestivalRuns } from "@/lib/festivalRuns";
 import { getSessionAccess, SESSION_COOKIE } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { validatedTrimmedSearchParam, type SearchParamValue } from "@/lib/searchParams";
@@ -141,12 +141,10 @@ export default async function FestivalRunsPage({
                   </Link>}
                 </div>
                 <ul className="mt-3 divide-y divide-zinc-200 text-sm dark:divide-zinc-800">
-                  {run.shows.map((show) => (
-                    <li key={show.id} className="flex flex-wrap justify-between gap-2 py-2">
-                      <span>{formatShowDate(show.date)} · {show.eventName || show.venueName}</span>
-                      <span className="text-zinc-500">
-                        {show.city}{show.state ? `, ${show.state}` : ""}{show.countryCode ? ` (${show.countryCode})` : ""}
-                      </span>
+                  {groupFestivalRunAppearances(run.shows).map((festival) => (
+                    <li key={festival.name} className="flex flex-wrap justify-between gap-2 py-2">
+                      <span>{formatFestivalRunDates(festival.dates)} · {festival.name}</span>
+                      <span className="text-zinc-500">{festival.locations.join(" / ")}</span>
                     </li>
                   ))}
                 </ul>

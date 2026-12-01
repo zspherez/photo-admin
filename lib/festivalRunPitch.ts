@@ -1,5 +1,6 @@
 import { db } from "@/lib/db";
 import { formatShowDate } from "@/lib/formatDate";
+import { groupFestivalRunAppearances } from "@/lib/festivalRuns";
 import {
   applyHtmlTemplate,
   applyTemplate,
@@ -74,7 +75,7 @@ export async function renderFestivalRunPitch(
   }, readSetting);
   const values = {
     ...vars,
-    run_festivals: [...new Set(shows.map((show) => show.eventName || show.venueName))].join(" / "),
+    run_festivals: groupFestivalRunAppearances(shows).map((festival) => festival.name).join(" / "),
     run_cities: [...new Set(shows.map((show) =>
       `${show.city}${show.state ? `, ${show.state}` : ""}`,
     ))].join(" / "),
