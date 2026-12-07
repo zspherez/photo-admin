@@ -26,10 +26,7 @@ const agentName =
 const agentTool =
   process.env.CONTACT_RESEARCH_AGENT_TOOL?.trim() ||
   "contact-research-agent-tool";
-const allowTool =
-  agentTool === "contact-research-agent-tool"
-    ? "--allow-tool=shell(contact-research-agent-tool)"
-    : `--allow-tool=shell(${agentTool})`;
+const allowTool = `--allow-tool=shell(${agentTool}:*)`;
 const telemetryDirectory = mkdtempSync(
   join(tmpdir(), "contact-research-otel-")
 );
