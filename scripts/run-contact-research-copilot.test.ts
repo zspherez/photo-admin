@@ -59,7 +59,8 @@ console.log(JSON.stringify({ type: "result", exitCode: 0 }));
         "max",
       ]);
       assert.equal(args.filter((arg) => arg === "--model").length, 1);
-      assert.ok(args.includes(`--allow-tool=shell(${agentTool})`));
+      assert.ok(args.includes(`--allow-tool=shell(${agentTool}:*)`));
+      assert.ok(!args.includes("--allow-all-tools"));
       assert.ok(!args.includes("--no-remote"));
     }
   } finally {

@@ -148,10 +148,7 @@ test("contact research MCP keeps the master token behind narrow tools", async (t
   assert.match(runner, /worker_loop/);
   assert.match(runner, /did not complete its claimed artist/);
   assert.match(copilotRunner, /--available-tools=bash/);
-  assert.match(
-    copilotRunner,
-    /--allow-tool=shell\(contact-research-agent-tool\)/
-  );
+  assert.ok(copilotRunner.includes("const allowTool = `--allow-tool=shell(${agentTool}:*)`;"));
   assert.match(copilotRunner, /--no-ask-user/);
   assert.match(copilotRunner, /parseUsageEvent/);
   assert.doesNotMatch(runner, /--additional-mcp-config/);
