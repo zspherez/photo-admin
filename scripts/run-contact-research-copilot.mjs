@@ -82,6 +82,7 @@ output.on("line", (line) => {
       startedTools.set(event.data.toolCallId, {
         label,
         toolName: event.data?.toolName ?? null,
+        command: event.data?.arguments?.command,
       });
     }
     process.stdout.write(`→ ${label}\n`);
@@ -90,7 +91,7 @@ output.on("line", (line) => {
     event.type === "tool.execution_complete" &&
     event.data?.success === false
   ) {
-    process.stdout.write(`${formatToolFailure(event, startedTools)}\n`);
+    process.stdout.write(`${formatToolFailure(event, startedTools, agentTool)}\n`);
   }
   if (
     event.type === "assistant.message" &&

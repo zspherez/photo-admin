@@ -7,7 +7,7 @@ export function toolStartLabel(event) {
   );
 }
 
-export function formatToolFailure(event, startedTools) {
+export function formatToolFailure(event, startedTools, agentTool) {
   const toolCallId = event?.data?.toolCallId;
   const started =
     typeof toolCallId === "string" ? startedTools.get(toolCallId) : null;
@@ -23,5 +23,26 @@ export function formatToolFailure(event, startedTools) {
     typeof error?.message === "string" && error.message.trim()
       ? ` — ${error.message.trim()}`
       : "";
-  return `${prefix}: ${label}${detail}`;
+  let commandShape = "";
+  if (denied && agentTool) {
+    const [executable, operation] =
+      typeof started?.command === "string"
+        ? started.command.trimStart().split(/\s+/, 3)
+        : [];
+    const form =
+      executable === agentTool
+        ? "direct"
+        : executable === `./scripts/${agentTool}`
+          ? "relative"
+          : executable?.endsWith(`/scripts/${agentTool}`)
+            ? "absolute"
+            : executable
+              ? "other"
+              : "missing";
+    const action = /^(validate-result|submit-[a-z-]+)$/.test(operation)
+      ? operation
+      : "other";
+    commandShape = ` [broker command: ${form}/${action}]`;
+  }
+  return `${prefix}: ${label}${detail}${commandShape}`;
 }
