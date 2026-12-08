@@ -53,3 +53,28 @@ test("uses the command when no description is supplied", () => {
     "cat /tmp/output"
   );
 });
+
+test("reports only broker command shape for denied validation", () => {
+  const started = new Map([
+    ["direct", {
+      label: "Validate a result",
+      command: "contact-audit-agent-tool validate-result '{\"claimToken\":\"private\"}'",
+    }],
+    ["relative", {
+      label: "Submit a result",
+      command: "./scripts/contact-audit-agent-tool submit-result '{\"claimToken\":\"private\"}'",
+    }],
+  ]);
+  for (const [id, shape] of [
+    ["direct", "direct/validate-result"],
+    ["relative", "relative/submit-result"],
+  ]) {
+    const message = formatToolFailure(
+      { data: { toolCallId: id, success: false, error: { code: "denied" } } },
+      started,
+      "contact-audit-agent-tool"
+    );
+    assert.match(message, new RegExp(`\\[broker command: ${shape}\\]`));
+    assert.doesNotMatch(message, /private/);
+  }
+});
