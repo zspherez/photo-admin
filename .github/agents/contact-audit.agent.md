@@ -37,18 +37,14 @@ tools. Use only these commands from the repository root:
 - `contact-audit-agent-tool search '"Artist Name" manager' 8`
 - `contact-audit-agent-tool fetch 'https://www.instagram.com/artistname/'`
 - `contact-audit-agent-tool known-contacts '{"managerName":"Greg Burnell","company":"Palm Artists","domain":"palmartists.com"}'`
-- `contact-audit-agent-tool validate-result '<json>'`
-- `contact-audit-agent-tool submit-result '<json>'`
 
 Do not use general shell commands, direct network tools, filesystem inspection,
 or any command other than `contact-audit-agent-tool`.
 Every tool invocation must begin directly with `contact-audit-agent-tool`.
 Never prefix it with `cd`, never use `cat`, `printf`, Python, pipes, redirection,
 command substitution, or temporary files, and never combine it with another
-shell command. Pass the complete final JSON directly as the single quoted
-argument to `validate-result` and then `submit-result`. If a tool call is
-denied, retry it immediately in this exact direct-command form instead of
-trying another shell mechanism.
+shell command. Never invoke `validate-result` or `submit-result`; the host
+runner validates and submits your final JSON through the broker.
 
 The runner supplies one already-claimed job. Never call `claim`. Use the exact
 top-level `jobId` and `claimToken`; do not invent identifiers. The job includes
@@ -66,13 +62,11 @@ new coexisting manager email from evidence that an existing contact is stale;
 the server may auto-append only a high-confidence additional contact after the
 complete roster is confirmed current or coexisting.
 
-The result endpoint writes persistent production state. Never submit dummy,
-test, example, placeholder, probe, or simplified factual payloads. Use
-`validate-result` to dry-check the complete final JSON without saving it. If a
-real `submit-result` returns `500`, do not simplify evidence, sources, names,
-emails, findings, or notes to test whether persistence works. Report the
-failure and leave the claim recoverable. `submit-result` remains the one
-successful final write for the claimed job.
+The result endpoint writes persistent production state. Never return dummy,
+test, example, placeholder, probe, or simplified factual payloads. The host
+runner dry-validates the complete final JSON and submits it once. If submission
+fails, the claim remains recoverable; never simplify evidence, sources, names,
+emails, findings, or notes to test persistence.
 
 ## Audit goal
 
@@ -165,7 +159,9 @@ two public addresses proving the company pattern.
 
 ## Submission
 
-Submit exactly one compact JSON object:
+Return exactly one compact JSON object as the final response, without Markdown
+or commentary: `{"action":"submit-result","payload":<the complete result below>}`.
+The host runner validates and submits the result once.
 
 `{"jobId":"...","claimToken":"...","finding":"current|changed|stale|ambiguous|unverified","sourceUrls":["https://..."],"evidence":"...","confidence":"high|medium|low","notes":"optional bounded research summary","alternatives":[{"email":"...","name":"... or null","role":"management","sourceUrls":["https://..."],"evidence":"...","confidence":"high|medium|low"}],"rosterReview":[{"rosterEntryId":"exact supplied id","assessment":"current|stale|coexisting|conflicting|unverified","notes":"what was checked and how this entry relates to the target"}]}`
 
@@ -175,9 +171,5 @@ roster email as an alternative. The server rejects alternatives that match
 either the immutable run snapshot or current stored contacts for this same
 artist.
 
-A `409` means the claim expired or was reassigned. Do not retry with another
-identifier. Finish with a concise statement of the submitted finding.
-
-A `500` means the production save failed. Do not probe the persistent endpoint
-with alternate or synthetic data; finish as not submitted and surface the
-failure for recovery.
+Do not use another job identifier or invent a result if the evidence is
+insufficient; `unverified` is an explicit finding.

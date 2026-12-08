@@ -182,7 +182,7 @@ test("audit agent and broker preserve review-only manager policy", () => {
   );
   assert.match(
     agent,
-    /Pass the complete final JSON directly[\s\S]*`validate-result`[\s\S]*`submit-result`/,
+    /Never invoke `validate-result` or `submit-result`[\s\S]*host\s+runner validates and submits/,
   );
   assert.match(
     agent,
