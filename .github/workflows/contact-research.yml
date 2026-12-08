@@ -191,7 +191,7 @@ jobs:
         run: npm ci --ignore-scripts --no-audit --no-fund
 
       - name: Install Copilot CLI
-        run: npm install --global @github/copilot@latest --no-audit --no-fund
+        run: npm install --global @github/copilot@1.0.113 --no-audit --no-fund && copilot --version
 
       - name: Drain manager research queue
         env:
