@@ -16,14 +16,28 @@ test("uses supported flags for research, audit, and professional contact session
   try {
     const fakeCopilot = join(directory, "copilot");
     const argsFile = join(directory, "args.json");
+    const readOnlyFile = join(directory, "read-only.txt");
     writeFileSync(
       fakeCopilot,
       `#!/usr/bin/env node
 require("node:fs").writeFileSync(process.env.TEST_COPILOT_ARGS, JSON.stringify(process.argv.slice(2)));
+require("node:fs").writeFileSync(process.env.TEST_READ_ONLY_FILE, process.env.CONTACT_AGENT_TOOL_READ_ONLY ?? "");
+const action = process.argv.includes("contact-audit") ? "submit-result" : "submit-exhausted";
+console.log(JSON.stringify({ type: "assistant.message", data: {
+  content: JSON.stringify({ action, payload: { jobId: "job", claimToken: "token", notes: "Checked sources" } })
+} }));
 console.log(JSON.stringify({ type: "result", exitCode: 0 }));
 `
     );
     chmodSync(fakeCopilot, 0o755);
+    for (const agentTool of [
+      "contact-research-agent-tool",
+      "contact-audit-agent-tool",
+    ]) {
+      const fakeTool = join(directory, agentTool);
+      writeFileSync(fakeTool, "#!/usr/bin/env node\nprocess.exit(0);\n");
+      chmodSync(fakeTool, 0o755);
+    }
 
     for (const [agentName, agentTool] of [
       ["contact-research", "contact-research-agent-tool"],
@@ -42,6 +56,7 @@ console.log(JSON.stringify({ type: "result", exitCode: 0 }));
             ...process.env,
             PATH: `${directory}${delimiter}${process.env.PATH ?? ""}`,
             TEST_COPILOT_ARGS: argsFile,
+            TEST_READ_ONLY_FILE: readOnlyFile,
             CONTACT_RESEARCH_AGENT_NAME: agentName,
             CONTACT_RESEARCH_AGENT_TOOL: agentTool,
           },
@@ -49,6 +64,10 @@ console.log(JSON.stringify({ type: "result", exitCode: 0 }));
       );
 
       assert.equal(result.status, 0, result.stderr);
+      if (agentName !== "professional-contact-research") {
+        assert.match(result.stdout, /Host validated and submitted/);
+        assert.doesNotMatch(result.stdout, /"claimToken"/);
+      }
       const args = JSON.parse(readFileSync(argsFile, "utf8")) as string[];
       assert.deepEqual(args.slice(0, 6), [
         "--agent",
@@ -60,6 +79,10 @@ console.log(JSON.stringify({ type: "result", exitCode: 0 }));
       ]);
       assert.equal(args.filter((arg) => arg === "--model").length, 1);
       assert.ok(args.includes(`--allow-tool=shell(${agentTool}:*)`));
+      assert.equal(
+        readFileSync(readOnlyFile, "utf8"),
+        agentName === "professional-contact-research" ? "" : "1"
+      );
       assert.ok(!args.includes("--allow-all-tools"));
       assert.ok(!args.includes("--no-remote"));
     }
@@ -112,6 +135,7 @@ console.log(JSON.stringify({ type: "result", exitCode: 0 }));
           ...process.env,
           PATH: `${directory}${delimiter}${process.env.PATH ?? ""}`,
           CONTACT_RESEARCH_AGENT_SESSION: "session-1",
+          CONTACT_RESEARCH_AGENT_TOOL: "professional-contact-research-agent-tool",
           CONTACT_RESEARCH_BROKER_METRICS_FILE: metricsFile,
           CONTACT_RESEARCH_USAGE_FILE: usageFile,
           COPILOT_ARGS_FILE: argsFile,

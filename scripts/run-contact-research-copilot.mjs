@@ -18,6 +18,7 @@ import {
   formatToolFailure,
   toolStartLabel,
 } from "./contact-research-tool-log.mjs";
+import { submitAgentResult } from "./contact-agent-host-submission.mjs";
 
 const prompt = process.argv.slice(2).join(" ").trim();
 if (!prompt) throw new Error("A Copilot prompt is required");
@@ -26,6 +27,9 @@ const agentName =
 const agentTool =
   process.env.CONTACT_RESEARCH_AGENT_TOOL?.trim() ||
   "contact-research-agent-tool";
+const hostSubmission =
+  agentTool === "contact-research-agent-tool" ||
+  agentTool === "contact-audit-agent-tool";
 const allowTool = `--allow-tool=shell(${agentTool}:*)`;
 const telemetryDirectory = mkdtempSync(
   join(tmpdir(), "contact-research-otel-")
@@ -57,6 +61,7 @@ const child = spawn(
     env: {
       ...process.env,
       COPILOT_OTEL_FILE_EXPORTER_PATH: telemetryFile,
+      ...(hostSubmission ? { CONTACT_AGENT_TOOL_READ_ONLY: "1" } : {}),
     },
     stdio: ["ignore", "pipe", "inherit"],
   }
@@ -64,6 +69,7 @@ const child = spawn(
 
 let totalNanoAiu = null;
 let resultExitCode = null;
+let finalMessage = null;
 const startedTools = new Map();
 const output = createInterface({ input: child.stdout });
 output.on("line", (line) => {
@@ -100,7 +106,11 @@ output.on("line", (line) => {
     (!Array.isArray(event.data.toolRequests) ||
       event.data.toolRequests.length === 0)
   ) {
-    process.stdout.write(`${event.data.content.trim()}\n`);
+    if (hostSubmission) {
+      finalMessage = event.data.content.trim();
+    } else {
+      process.stdout.write(`${event.data.content.trim()}\n`);
+    }
   }
   if (event.type === "result" && Number.isInteger(event.exitCode)) {
     resultExitCode = event.exitCode;
@@ -111,7 +121,18 @@ const processExitCode = await new Promise((resolve, reject) => {
   child.on("error", reject);
   child.on("close", (code) => resolve(code ?? 1));
 });
-const exitCode = resultExitCode ?? processExitCode;
+let exitCode = resultExitCode ?? processExitCode;
+if (exitCode === 0 && hostSubmission) {
+  try {
+    const action = submitAgentResult(agentTool, finalMessage);
+    process.stdout.write(`Host validated and submitted ${action}\n`);
+  } catch (error) {
+    process.stderr.write(
+      `${error instanceof Error ? error.message : String(error)}\n`
+    );
+    exitCode = 1;
+  }
+}
 let otelNanoAiu = null;
 try {
   otelNanoAiu = parseOtelNanoAiu(

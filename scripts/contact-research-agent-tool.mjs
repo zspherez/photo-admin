@@ -10,6 +10,12 @@ if (!socketPath || !sessionId) {
 }
 
 const [action, first, second] = process.argv.slice(2);
+if (
+  process.env.CONTACT_AGENT_TOOL_READ_ONLY === "1" &&
+  (action === "validate-result" || action?.startsWith("submit-"))
+) {
+  throw new Error("host runner handles validation and submission");
+}
 let input;
 switch (action) {
   case "claim":

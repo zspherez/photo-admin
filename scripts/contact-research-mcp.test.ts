@@ -119,12 +119,12 @@ test("contact research MCP keeps the master token behind narrow tools", async (t
   assert.match(agent, /## Research auto-approval/);
   assert.match(agent, /exact candidate email is visibly published/);
   assert.match(agent, /Use `officialSource: null` for Booking Agent Info/);
-  assert.match(agent, /call `submit-exhausted`\s+immediately/);
+  assert.match(agent, /return `submit-exhausted` immediately/);
   assert.match(
     agent,
     /Only the claimed free-text `globalAgentRules\.instructions` snapshot can\s+authorize a durable skipped outcome/,
   );
-  assert.match(agent, /call `submit-skipped` without browsing/);
+  assert.match(agent, /return a `submit-skipped` result without browsing/);
   assert.match(agent, /matching rule version and exact\s+rule text/);
   assert.match(
     agent,
@@ -138,7 +138,7 @@ test("contact research MCP keeps the master token behind narrow tools", async (t
   assert.match(agent, /Never include an actual phone number/);
   assert.match(agent, /exact published quotes/);
   assert.doesNotMatch(agent, /relationshipStatus/);
-  assert.match(agent, /call\s+`submit-direct-outreach`/);
+  assert.match(agent, /return\s+`submit-direct-outreach`/);
   assert.match(agent, /never sends or contacts anyone/);
   assert.doesNotMatch(agent, /mcp-servers:/);
   assert.match(runner, /contact-research-broker\.mjs/);

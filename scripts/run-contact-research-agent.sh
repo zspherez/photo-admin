@@ -102,7 +102,7 @@ worker_loop() {
 
     set +e
     node scripts/run-contact-research-copilot.mjs \
-      "Complete this already-claimed contact research job: ${job_json}. Use the top-level jobId, never an artist ID. Do not call claim."
+      "Complete this already-claimed contact research job: ${job_json}. Use the top-level jobId, never an artist ID. Do not call claim or any validate/submit broker commands. Return only the final action and complete payload as one JSON object; the host runner validates and submits it."
     local copilot_status="$?"
     set -e
 
