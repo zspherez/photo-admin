@@ -278,6 +278,45 @@ function sendJson(response, status, value) {
   response.end(JSON.stringify(value));
 }
 
+function validationDiagnostic(error) {
+  if (error instanceof z.ZodError) {
+    const issue = error.issues[0];
+    const fields = new Set([
+      "jobId",
+      "claimToken",
+      "finding",
+      "sourceUrls",
+      "evidence",
+      "confidence",
+      "notes",
+      "alternatives",
+      "rosterReview",
+      "rosterEntryId",
+      "assessment",
+      "email",
+      "name",
+      "role",
+    ]);
+    const path =
+      issue.path
+        .filter((part) => typeof part === "string" && fields.has(part))
+        .join(".") || "root";
+    return `schema.${path}.${issue.code}`;
+  }
+  if (error instanceof SyntaxError) return "json_syntax";
+  if (error.message.startsWith("rosterReview must include")) {
+    return "roster_review_mismatch";
+  }
+  if (error.message.includes("synthetic test or placeholder")) {
+    return "synthetic_text";
+  }
+  if (error.message.includes("must be substantive")) {
+    return "short_evidence";
+  }
+  if (error.message.includes("URL")) return "invalid_source_url";
+  return "payload_policy";
+}
+
 function persistMetrics() {
   if (!metricsFile) return;
   const temporary = `${metricsFile}.tmp`;
@@ -543,11 +582,15 @@ const server = createServer(async (request, response) => {
       return;
     }
     if (error instanceof BrokerInputError) {
-      sendJson(response, 400, { error: error.message });
+      sendJson(response, 400, {
+        diagnostic: validationDiagnostic(error),
+        error: error.message,
+      });
       return;
     }
     if (error instanceof z.ZodError || error instanceof SyntaxError) {
       sendJson(response, 400, {
+        diagnostic: validationDiagnostic(error),
         error: error instanceof Error ? error.message : String(error),
       });
       return;

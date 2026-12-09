@@ -56,8 +56,14 @@ export function submitAgentResult(agentTool, message, env = process.env) {
     });
     if (execution.error || execution.status !== 0) {
       const status = execution.stderr?.match(/tool returned (\d{3}):/)?.[1];
+      const diagnostic = execution.stderr?.match(
+        /"diagnostic":"([a-z0-9._-]{1,100})"/
+      )?.[1];
+      const reason = status
+        ? `broker ${status}${diagnostic ? `, ${diagnostic}` : ""}`
+        : `exit ${execution.status ?? "unknown"}`;
       throw new Error(
-        `Host ${phase} failed${status ? ` (broker ${status})` : ` (exit ${execution.status ?? "unknown"})`}${execution.error ? `: ${execution.error.message}` : ""}`
+        `Host ${phase} failed (${reason})${execution.error ? `: ${execution.error.message}` : ""}`
       );
     }
   }
