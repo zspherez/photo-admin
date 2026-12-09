@@ -293,11 +293,30 @@ test("audit broker isolates credentials and submits only audit results", async (
     rosterReview: [rosterReview[0]],
   });
   assert.equal(invalidRoster.status, 400);
+  assert.equal(
+    (invalidRoster.value as { diagnostic?: unknown }).diagnostic,
+    "roster_review_mismatch"
+  );
   assert.match(
     String(
       (invalidRoster.value as { error?: unknown }).error,
     ),
     /missing: entry-2/,
+  );
+  const invalidSource = await brokerRequest(socketPath, "/validate-result", {
+    jobId: "job-1",
+    claimToken: "claim-1",
+    finding: "current",
+    sourceUrls: [],
+    evidence: "The official artist profile still confirms the audited management contact.",
+    confidence: "high",
+    alternatives: [],
+    rosterReview,
+  });
+  assert.equal(invalidSource.status, 400);
+  assert.match(
+    String((invalidSource.value as { diagnostic?: unknown }).diagnostic),
+    /^schema\.sourceUrls\./
   );
   const invalidStale = await brokerRequest(socketPath, "/submit-result", {
     jobId: "job-1",

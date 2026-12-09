@@ -26,7 +26,7 @@ test("host validates before submitting research and audit results", () => {
         `#!/usr/bin/env node
 require("node:fs").appendFileSync(process.env.TEST_CALLS_FILE, JSON.stringify(process.argv.slice(2)) + "\\n");
 if (process.env.TEST_REJECT_VALIDATION === "1" && process.argv[2] === "validate-result") {
-  console.error("tool returned 400: invalid result");
+  console.error('tool returned 400: {"diagnostic":"roster_review_mismatch","error":"invalid result"}');
   process.exit(1);
 }
 `
@@ -73,7 +73,7 @@ if (process.env.TEST_REJECT_VALIDATION === "1" && process.argv[2] === "validate-
           JSON.stringify({ action: "submit-result", payload }),
           { ...env, TEST_REJECT_VALIDATION: "1" }
         ),
-      /Host validation failed \(broker 400\)/
+      /Host validation failed \(broker 400, roster_review_mismatch\)/
     );
     assert.equal(readFileSync(callsFile, "utf8").trim().split("\n").length, 5);
   } finally {
