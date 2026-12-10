@@ -310,6 +310,23 @@ test("agent broker keeps app authentication behind narrow localhost tools", asyn
       },
     ],
   };
+  const unreviewedCandidate = await brokerRequest(socketPath, "/validate-result", {
+    action: "submit-candidates",
+    payload: {
+      ...finalPayload,
+      reviewedEmails: [
+        {
+          ...finalPayload.reviewedEmails[0],
+          email: "other@nuwave.io",
+        },
+      ],
+    },
+  });
+  assert.equal(unreviewedCandidate.status, 400);
+  assert.equal(
+    (unreviewedCandidate.value as { diagnostic?: unknown }).diagnostic,
+    "candidate_unreviewed"
+  );
   const validated = await brokerRequest(socketPath, "/validate-result", {
     action: "submit-candidates",
     payload: finalPayload,
