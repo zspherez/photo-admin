@@ -313,7 +313,15 @@ function validationDiagnostic(error) {
   if (error.message.includes("must be substantive")) {
     return "short_evidence";
   }
-  if (error.message.includes("URL")) return "invalid_source_url";
+  if (error.message.includes("must include the exact candidate email")) {
+    return "alternative_evidence_identity";
+  }
+  if (
+    error.message.includes("URL") ||
+    error.message.endsWith(" is invalid")
+  ) {
+    return "invalid_source_url";
+  }
   return "payload_policy";
 }
 
