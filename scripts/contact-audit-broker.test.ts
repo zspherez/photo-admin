@@ -318,6 +318,29 @@ test("audit broker isolates credentials and submits only audit results", async (
     String((invalidSource.value as { diagnostic?: unknown }).diagnostic),
     /^schema\.sourceUrls\./
   );
+  const invalidAlternative = await brokerRequest(socketPath, "/validate-result", {
+    jobId: "job-1",
+    claimToken: "claim-1",
+    finding: "changed",
+    sourceUrls: ["https://nuwave.io/"],
+    evidence: "An official page describes a different management contact.",
+    confidence: "medium",
+    alternatives: [
+      {
+        email: "replacement@example.com",
+        role: "management",
+        sourceUrls: ["https://nuwave.io/"],
+        evidence: "An official page describes an unidentified new management contact.",
+        confidence: "medium",
+      },
+    ],
+    rosterReview,
+  });
+  assert.equal(invalidAlternative.status, 400);
+  assert.equal(
+    (invalidAlternative.value as { diagnostic?: unknown }).diagnostic,
+    "alternative_evidence_identity"
+  );
   const invalidStale = await brokerRequest(socketPath, "/submit-result", {
     jobId: "job-1",
     claimToken: "claim-1",
