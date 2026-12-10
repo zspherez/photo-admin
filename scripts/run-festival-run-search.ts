@@ -57,25 +57,32 @@ async function discover(
   return [...rows.values()].slice(0, 12);
 }
 
-while (true) {
-  const claim = await workerRequest({ action: "claim" });
-  if (claim.done) break;
-  if (claim.waiting) {
-    await new Promise((resolve) => setTimeout(resolve, 15_000));
-    continue;
-  }
-  let rows: FestivalRunEvidence[] = [];
-  let error: string | undefined;
-  try {
-    rows = await discover(claim.artist, {
-      start: new Date(`${claim.startDate}T00:00:00Z`),
-      end: new Date(`${claim.endDate}T00:00:00Z`),
+async function main() {
+  while (true) {
+    const claim = await workerRequest({ action: "claim" });
+    if (claim.done) break;
+    if (claim.waiting) {
+      await new Promise((resolve) => setTimeout(resolve, 15_000));
+      continue;
+    }
+    let rows: FestivalRunEvidence[] = [];
+    let error: string | undefined;
+    try {
+      rows = await discover(claim.artist, {
+        start: new Date(`${claim.startDate}T00:00:00Z`),
+        end: new Date(`${claim.endDate}T00:00:00Z`),
+      });
+    } catch (failure) {
+      error = failure instanceof Error ? failure.message : String(failure);
+    }
+    await workerRequest({
+      action: "finish", jobId: claim.jobId, claimToken: claim.claimToken, rows, error,
     });
-  } catch (failure) {
-    error = failure instanceof Error ? failure.message : String(failure);
+    console.log(`${claim.artist}: ${error ?? `${rows.length} festival evidence row(s)`}`);
   }
-  await workerRequest({
-    action: "finish", jobId: claim.jobId, claimToken: claim.claimToken, rows, error,
-  });
-  console.log(`${claim.artist}: ${error ?? `${rows.length} festival evidence row(s)`}`);
 }
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

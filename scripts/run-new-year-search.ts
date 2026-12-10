@@ -56,22 +56,29 @@ async function discover(artist: string, year: number): Promise<RunEvidence[]> {
   return [...rows.values()].slice(0, 12);
 }
 
-for (let processed = 0; processed < 100; processed++) {
-  const claim = await workerRequest({ action: "claim" });
-  if (claim.done) break;
-  if (claim.waiting) {
-    await new Promise((resolve) => setTimeout(resolve, 15_000));
-    continue;
+async function main() {
+  for (let processed = 0; processed < 100; processed++) {
+    const claim = await workerRequest({ action: "claim" });
+    if (claim.done) break;
+    if (claim.waiting) {
+      await new Promise((resolve) => setTimeout(resolve, 15_000));
+      continue;
+    }
+    let rows: RunEvidence[] = [];
+    let error: string | undefined;
+    try {
+      rows = await discover(claim.artist, claim.year);
+    } catch (failure) {
+      error = failure instanceof Error ? failure.message : String(failure);
+    }
+    await workerRequest({
+      action: "finish", jobId: claim.jobId, claimToken: claim.claimToken, rows, error,
+    });
+    console.log(`${claim.artist}: ${error ?? `${rows.length} event evidence row(s)`}`);
   }
-  let rows: RunEvidence[] = [];
-  let error: string | undefined;
-  try {
-    rows = await discover(claim.artist, claim.year);
-  } catch (failure) {
-    error = failure instanceof Error ? failure.message : String(failure);
-  }
-  await workerRequest({
-    action: "finish", jobId: claim.jobId, claimToken: claim.claimToken, rows, error,
-  });
-  console.log(`${claim.artist}: ${error ?? `${rows.length} event evidence row(s)`}`);
 }
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});

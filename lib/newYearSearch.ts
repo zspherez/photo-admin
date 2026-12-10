@@ -82,7 +82,7 @@ export async function startNewYearSearch() {
         signal: AbortSignal.timeout(15_000),
       }
     );
-    if (response.status !== 204) throw new Error(`GitHub workflow dispatch returned ${response.status}`);
+    if (!response.ok) throw new Error(`GitHub workflow dispatch returned ${response.status}`);
     return batch;
   } catch (error) {
     await db.newYearSearchBatch.update({ where: { id: batch.id }, data: { status: "dispatch_failed" } });
