@@ -159,6 +159,7 @@ test("audit agent and broker preserve review-only manager policy", () => {
   assert.match(agent, /immutable snapshot of every active contact/);
   assert.match(agent, /every supplied roster entry exactly once/);
   assert.match(agent, /Existing roster contacts must remain separate/);
+  assert.match(agent, /`alternatives\[\]\.evidence`[\s\S]*exact proposed[\s\S]*`alternatives\[\]\.email`/);
   assert.match(agent, /Any active email in the roster is management context/);
   assert.match(
     agent,

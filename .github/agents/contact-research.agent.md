@@ -181,6 +181,10 @@ Every submitted candidate must include:
 - Evidence that the person or inbox is the artist's manager or management company.
 - One to five public source URLs.
 - A short explanation tying the person, role, company, domain, and address together.
+- In each `candidates[].evidence`, include the exact proposed `candidates[].email`
+  and explain whether that address was published or inferred. The email in
+  `candidates[].email`, `officialSource`, or `reviewedEmails` does not replace
+  identifying the contact in this evidence field.
 - Confidence:
   - `high`: the exact address is explicitly published by an official artist/team source.
   - `medium`: the identity and company are confirmed and the address is corroborated or follows a well-established public company pattern.
