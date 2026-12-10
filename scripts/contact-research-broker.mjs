@@ -12,6 +12,7 @@ import {
 } from "./contact-research-web.mjs";
 import { validateCandidateReview } from "./contact-research-candidate-review.mjs";
 import { validateResearchBrokerPayload } from "../lib/contactAgentPayloadValidation.mjs";
+import { validationDiagnostic } from "./contact-agent-validation-diagnostic.mjs";
 
 const baseUrl = process.env.APP_BASE_URL?.trim().replace(/\/+$/, "");
 const staticToken = process.env.CONTACT_RESEARCH_AGENT_TOKEN?.trim();
@@ -639,11 +640,15 @@ const server = createServer(async (request, response) => {
       return;
     }
     if (error instanceof BrokerInputError) {
-      sendJson(response, 400, { error: error.message });
+      sendJson(response, 400, {
+        diagnostic: validationDiagnostic(error),
+        error: error.message,
+      });
       return;
     }
     if (error instanceof z.ZodError || error instanceof SyntaxError) {
       sendJson(response, 400, {
+        diagnostic: validationDiagnostic(error),
         error: error instanceof Error ? error.message : String(error),
       });
       return;
