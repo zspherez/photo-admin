@@ -144,6 +144,10 @@ from the complete supplied roster for the audited artist and need their own
 source URLs, evidence, and confidence. Prefer a named manager's direct
 professional email, then a management-specific inbox, then an official general
 management-company inbox. Never include the audited email as an alternative.
+Each `alternatives[].evidence` must contain the exact proposed
+`alternatives[].email` and explain the artist-manager connection and whether
+the address was published or inferred. The separate `email`, `sourceUrls`,
+or overall audit evidence fields do not establish this alternative's identity.
 “Genuinely new” means new to this artist, not globally unique in photo-admin.
 An address already stored for a different artist must still be proposed when
 it is a supported manager contact for the audited artist. Only an address

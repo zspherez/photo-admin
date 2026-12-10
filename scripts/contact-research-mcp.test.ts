@@ -106,6 +106,7 @@ test("contact research MCP keeps the master token behind narrow tools", async (t
   assert.match(agent, /must.*submit that direct email as the first candidate/);
   assert.match(agent, /never instead of the named person's address/);
   assert.match(agent, /inventory every discovered email in `reviewedEmails`/);
+  assert.match(agent, /`candidates\[\]\.evidence`[\s\S]*exact proposed `candidates\[\]\.email`/);
   assert.match(agent, /`named_manager`/);
   assert.match(
     agent,
