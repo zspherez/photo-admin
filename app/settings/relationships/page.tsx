@@ -7,6 +7,7 @@ import { requireServerActionAuth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { canViewPastRelationships, PAST_RELATIONSHIPS_KEY, readPastRelationships } from "@/lib/pastRelationshipSettings";
 import { invalidRelationshipDomain, relationshipFields, relationshipSettings } from "@/lib/pastRelationships";
+import { firstSearchParam, type SearchParamValue } from "@/lib/searchParams";
 
 const path = "/settings/relationships";
 export const metadata = { title: "Past relationships" };
@@ -32,10 +33,12 @@ async function save(form: FormData) {
 }
 
 export default async function RelationshipsPage({ searchParams }: {
-  searchParams: Promise<{ saved?: string; error?: string }>;
+  searchParams: Promise<{ saved?: SearchParamValue; error?: SearchParamValue }>;
 }) {
   if (!(await canViewPastRelationships())) notFound();
   const [values, query] = await Promise.all([readPastRelationships(), searchParams]);
+  const saved = firstSearchParam(query.saved);
+  const error = firstSearchParam(query.error);
   return (
     <main className="mx-auto max-w-2xl px-6 py-10">
       <Link href="/settings" className="text-sm underline">Back to Settings</Link>
@@ -45,9 +48,9 @@ export default async function RelationshipsPage({ searchParams }: {
         confirmed domains also match active managers&apos; email addresses. Shared email providers do not count.
         These flags are informational and do not change sending.
       </p>
-      {query.saved === "1" && <p role="status" className="mt-4 text-sm">Relationships saved.</p>}
-      {query.error && <p role="alert" className="mt-4 text-sm">
-        {query.error === "domain"
+      {saved === "1" && <p role="status" className="mt-4 text-sm">Relationships saved.</p>}
+      {error && <p role="alert" className="mt-4 text-sm">
+        {error === "domain"
           ? "Enter only confirmed company domains (for example, company.com), not email addresses or shared providers."
           : "Each relationship list must be 40,000 characters or fewer."}
       </p>}
