@@ -30,6 +30,8 @@ import { Card } from "@/components/ui/card";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { LinkButton } from "@/components/ui/button";
 import { ArtistLink } from "@/components/artist-modal";
+import { PastRelationshipBadge } from "@/components/past-relationship-badge";
+import type { RelationshipReason } from "@/lib/pastRelationships";
 import { PendingSubmitButton } from "@/components/pending-submit-button";
 import { SendButton } from "@/components/send-button";
 import { QueueOutreachButton } from "@/components/queue-outreach-button";
@@ -101,6 +103,7 @@ interface Props {
   sendabilityRows: OutreachSendability[];
   followUpEligibilityRows: FollowUpEligibility[];
   recommendationBadges: DashboardRecommendationBadge[];
+  pastRelationships?: Record<string, RelationshipReason[]>;
 }
 
 interface OutreachState {
@@ -188,6 +191,7 @@ export function DashboardClient({
   sendabilityRows: initialSendabilityRows,
   followUpEligibilityRows: initialFollowUpEligibilityRows,
   recommendationBadges: initialRecommendationBadges,
+  pastRelationships: initialPastRelationships,
 }: Props) {
   const { modeCounts } = data;
   const [shows, setShows] = useState(data.shows);
@@ -201,6 +205,7 @@ export function DashboardClient({
   const [recommendationBadges, setRecommendationBadges] = useState(
     initialRecommendationBadges
   );
+  const [pastRelationships, setPastRelationships] = useState(initialPastRelationships ?? {});
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [announcement, setAnnouncement] = useState("");
@@ -620,6 +625,9 @@ export function DashboardClient({
           (row) => `${row.showId}\u0000${row.artistId}`,
         ).items
       );
+      if (payload.pastRelationships) {
+        setPastRelationships((current) => ({ ...current, ...payload.pastRelationships }));
+      }
       if (announce) {
         setAnnouncement(
           merged.added > 0
@@ -1226,6 +1234,7 @@ export function DashboardClient({
                         >
                           {artist.name}
                         </ArtistLink>
+                        <PastRelationshipBadge reasons={pastRelationships[artist.id]} />
                         {artist.topSignal && (
                           <Badge tone="success">
                             {formatRankLabel(
@@ -1480,6 +1489,7 @@ export function DashboardClient({
                       >
                         {artist.name}
                       </ArtistLink>
+                      <PastRelationshipBadge reasons={pastRelationships[artist.id]} />
                     </span>
                   ))}
                 </p>

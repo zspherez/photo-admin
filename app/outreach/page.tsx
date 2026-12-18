@@ -5,6 +5,8 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/db";
 import { artistDisplayName } from "@/lib/artistDisplayName";
+import { PastRelationshipBadge } from "@/components/past-relationship-badge";
+import { pastRelationshipsByArtist } from "@/lib/pastRelationshipSettings";
 import { Card } from "@/components/ui/card";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { EmailCenterHeader } from "@/components/email-center-header";
@@ -291,6 +293,7 @@ export default async function OutreachLogPage({
     followUpEligibility.map((row) => [row.parentOutreachId, row]),
   );
   const returnTo = outreachHref(status, search, view, pagination.page);
+  const pastRelationships = await pastRelationshipsByArtist(outreach.map(({ artistId }) => artistId));
   const weekend = isWeekendET();
 
   const stats = [
@@ -528,6 +531,7 @@ export default async function OutreachLogPage({
                         <ArtistLink artistId={o.artistId} className="text-sm font-medium">
                           {artistDisplayName(o.artist)}
                         </ArtistLink>
+                        <PastRelationshipBadge reasons={pastRelationships.get(o.artistId)} />
                         <Badge tone={statusTone(o)}>{statusLabels(o).join(" · ")}</Badge>
                         <Badge
                           tone={o.kind === "follow_up" ? "accent" : "muted"}

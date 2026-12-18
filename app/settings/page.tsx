@@ -65,6 +65,13 @@ export default async function SettingsIndex() {
 
   const cards: { title: string; href: string; status: string; ok: boolean; description: string }[] = [
     {
+      title: "Past relationships",
+      href: "/settings/relationships",
+      status: "Manage",
+      ok: true,
+      description: "Flag past connections to artists, managers, and management companies.",
+    },
+    {
       title: "General",
       href: "/settings/general",
       status: `${settingMap.portfolio_url ? 1 : 0}/1 set`,

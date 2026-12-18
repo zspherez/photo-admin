@@ -4,6 +4,7 @@ import type {
   OutreachSendability,
 } from "@/lib/sendOutreach";
 import type { DashboardRecommendationBadge } from "@/lib/dashboardTrajectoryRecommendations";
+import type { RelationshipReason } from "@/lib/pastRelationships";
 
 type Jsonify<T> = T extends Date
   ? string
@@ -19,6 +20,7 @@ export interface DashboardAppendPayload {
   sendabilityRows: OutreachSendability[];
   followUpEligibilityRows: FollowUpEligibility[];
   recommendationBadges: DashboardRecommendationBadge[];
+  pastRelationships?: Record<string, RelationshipReason[]>;
 }
 
 export type DashboardAppendJson = Jsonify<DashboardAppendPayload>;
@@ -68,5 +70,6 @@ export function deserializeDashboardAppendPayload(
       })
     ),
     recommendationBadges: payload.recommendationBadges,
+    ...(payload.pastRelationships && { pastRelationships: payload.pastRelationships }),
   };
 }
