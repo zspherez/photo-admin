@@ -44,8 +44,10 @@ export default async function RelationshipsPage({ searchParams }: {
       <Link href="/settings" className="text-sm underline">Back to Settings</Link>
       <h1 className="mt-2 text-2xl font-semibold">Past relationships</h1>
       <p className="mt-2 text-sm text-zinc-500">
-        Enter one name, email or domain per line. Company names match recorded management companies;
-        confirmed domains also match active managers&apos; email addresses. Shared email providers do not count.
+        Enter one entry per line. Listed artists&apos; current manager contacts automatically
+        flag other artists who share a manager, management company, or business email
+        domain. Shared providers like Gmail only match an exact manager email, not a company.
+        The other fields are optional and add connections beyond the Artists list.
         These flags are informational and do not change sending.
       </p>
       {saved === "1" && <p role="status" className="mt-4 text-sm">Relationships saved.</p>}

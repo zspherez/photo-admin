@@ -43,6 +43,7 @@ export const FESTIVAL_FILTERS = [
   "needs_contact",
   "manager_needed",
   "shared_management",
+  "past_relationship",
   "unsent",
   "rejected",
 ] as const;
@@ -93,6 +94,7 @@ export function festivalReturnPath(
   }
   params.set("includeInternational", listView.includeInternational ? "1" : "0");
   if (listView.dismissed) params.set("dismissed", "1");
+  if (listView.pastRelationship) params.set("relationship", "past");
   const query = params.toString();
   const path = `/festivals/${encodeURIComponent(showId)}`;
   return query ? `${path}?${query}` : path;
@@ -201,6 +203,7 @@ export function workflowReturnPath(value: unknown): string {
       parseFestivalListView({
         includeInternational: url.searchParams.get("includeInternational"),
         dismissed: url.searchParams.get("dismissed"),
+        relationship: url.searchParams.get("relationship"),
       })
     );
   }
@@ -243,6 +246,7 @@ export function workflowReturnPath(value: unknown): string {
     parseFestivalListView({
       includeInternational: url.searchParams.get("includeInternational"),
       dismissed: url.searchParams.get("dismissed"),
+      relationship: url.searchParams.get("relationship"),
     })
   );
 }

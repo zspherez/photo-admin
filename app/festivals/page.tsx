@@ -24,6 +24,7 @@ import {
 import { formatShowDate } from "@/lib/formatDate";
 import { pickTopListenSignal } from "@/lib/listenSignal";
 import { festivalReturnPath } from "@/lib/dashboardReturnUrl";
+import { canViewPastRelationships, pastRelationshipsByArtist } from "@/lib/pastRelationshipSettings";
 import {
   firstSearchParam,
   type SearchParamValue,
@@ -155,6 +156,7 @@ async function refreshFestivals(formData: FormData) {
   const view = parseFestivalListView({
     includeInternational: formData.get("includeInternational"),
     dismissed: formData.get("dismissed"),
+    relationship: formData.get("relationship"),
   });
   const returnTo = festivalListPath(view);
 
@@ -205,6 +207,7 @@ export default async function FestivalsPage({
   searchParams: Promise<{
     includeInternational?: SearchParamValue;
     dismissed?: SearchParamValue;
+    relationship?: SearchParamValue;
     synced?: SearchParamValue;
     fetched?: SearchParamValue;
     upserted?: SearchParamValue;
@@ -214,7 +217,11 @@ export default async function FestivalsPage({
   }>;
 }) {
   const rawSearchParams = await searchParams;
-  const view = parseFestivalListView(rawSearchParams);
+  const canViewRelationships = await canViewPastRelationships();
+  const view = parseFestivalListView({
+    ...rawSearchParams,
+    relationship: canViewRelationships ? rawSearchParams.relationship : undefined,
+  });
   const syncResult = {
     synced: firstSearchParam(rawSearchParams.synced),
     fetched: firstSearchParam(rawSearchParams.fetched),
@@ -240,19 +247,36 @@ export default async function FestivalsPage({
   const unknownCount = stateGroups.filter(
     (group) => festivalCountryCategory(group.primary) === "unknown"
   ).length;
-  const groups = visibleGroups(festivals, view);
+  const relationshipShows = view.pastRelationship ? await (async () => {
+    const candidates = festivals.filter((festival) =>
+      isFestivalVisible(festival, { ...view, dismissed: festival.dismissedAt !== null }),
+    );
+    const artists = (festival: FestivalRow) =>
+      festival.artists.filter(({ rejectedAt }) => !rejectedAt);
+    const matches = await pastRelationshipsByArtist(
+      candidates.flatMap((festival) => artists(festival).map(({ artistId }) => artistId)),
+    );
+    return new Set(candidates.filter((festival) =>
+      artists(festival).some(({ artistId }) => matches.has(artistId)),
+    ).map(({ id }) => id));
+  })() : null;
+  const filterRelationships = (groups: FestivalGroup[]) => relationshipShows
+    ? groups.filter(({ showIds }) => showIds.some((id) => relationshipShows.has(id)))
+    : groups;
+  const visible = visibleGroups(festivals, view);
+  const groups = filterRelationships(visible);
   const hiddenEmpty =
     groupFestivals(
       festivals.filter((festival) => isFestivalVisible(festival, view))
-    ).length - groups.length;
-  const activeCount = visibleGroups(festivals, {
+    ).length - visible.length;
+  const activeCount = filterRelationships(visibleGroups(festivals, {
     ...view,
     dismissed: false,
-  }).length;
-  const dismissedCount = visibleGroups(festivals, {
+  })).length;
+  const dismissedCount = filterRelationships(visibleGroups(festivals, {
     ...view,
     dismissed: true,
-  }).length;
+  })).length;
   const hiddenCountryCount = stateGroups.filter(
     (group) => !isFestivalVisible(group.primary, view),
   ).length;
@@ -280,6 +304,7 @@ export default async function FestivalsPage({
               returnTo,
               includeInternational: view.includeInternational ? "1" : "0",
               dismissed: view.dismissed ? "1" : "0",
+              ...(view.pastRelationship && { relationship: "past" }),
             }}
           />
           <LinkButton
@@ -358,6 +383,20 @@ export default async function FestivalsPage({
             ? "✓ Americas + Europe"
             : `Include Americas + Europe (${internationalCount})`}
         </Link>
+        {canViewRelationships && (
+          <Link
+            href={festivalListPath({ ...view, pastRelationship: !view.pastRelationship })}
+            role="switch"
+            aria-checked={Boolean(view.pastRelationship)}
+            className={`rounded-full border px-3 py-1 text-xs font-medium ${
+              view.pastRelationship
+                ? "border-violet-500 text-violet-700 dark:text-violet-300"
+                : "border-zinc-200 text-zinc-600 dark:border-zinc-800 dark:text-zinc-400"
+            }`}
+          >
+            Past relationship
+          </Link>
+        )}
       </nav>
 
       {unknownCount > 0 && (
@@ -370,7 +409,9 @@ export default async function FestivalsPage({
 
       {groups.length === 0 ? (
         <div className="mt-10 rounded-xl border border-dashed border-zinc-300 p-12 text-center text-sm text-zinc-500 dark:border-zinc-700">
-          {view.dismissed
+          {view.pastRelationship
+            ? "No festivals in this view have an artist with a past relationship."
+            : view.dismissed
             ? "No dismissed festivals match this country view."
             : "No upcoming festivals in this region yet. Refresh EDMTrain or add one manually."}
         </div>

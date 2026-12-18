@@ -7,6 +7,7 @@ import { firstSearchParam } from "@/lib/searchParams";
 export interface FestivalListView {
   includeInternational: boolean;
   dismissed: boolean;
+  pastRelationship?: boolean;
 }
 
 export const DEFAULT_FESTIVAL_LIST_VIEW: FestivalListView = {
@@ -27,6 +28,7 @@ function enabledSearchParam(value: unknown): boolean {
 export function parseFestivalListView(input: {
   includeInternational?: unknown;
   dismissed?: unknown;
+  relationship?: unknown;
 }): FestivalListView {
   return {
     includeInternational: input.includeInternational === undefined ||
@@ -34,6 +36,7 @@ export function parseFestivalListView(input: {
       ? true
       : enabledSearchParam(input.includeInternational),
     dismissed: enabledSearchParam(input.dismissed),
+    ...(firstSearchParam(input.relationship) === "past" && { pastRelationship: true }),
   };
 }
 
@@ -43,6 +46,7 @@ export function festivalListPath(
   const params = new URLSearchParams();
   params.set("includeInternational", view.includeInternational ? "1" : "0");
   if (view.dismissed) params.set("dismissed", "1");
+  if (view.pastRelationship) params.set("relationship", "past");
   const query = params.toString();
   return query ? `/festivals?${query}` : "/festivals";
 }

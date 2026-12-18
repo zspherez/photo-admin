@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeContactEmail } from "@/lib/contactEmail";
 import { normalizeArtistName } from "@/lib/normalize";
 
 export const relationshipFields = {
@@ -69,11 +70,61 @@ export const relationshipContactSelect = {
 type RelationshipContact = {
   [K in keyof typeof relationshipContactSelect]: string | null;
 };
+type RelationshipArtist = {
+  name: string;
+  customName?: string | null;
+  contacts: RelationshipContact[];
+};
 export type RelationshipReason = { kind: "Artist" | "Manager" | "Company"; label: string };
+
+function managerIdentity(contact: RelationshipContact) {
+  const role = contact.role?.trim().toLowerCase();
+  if (contact.state !== "active" || (role !== "manager" && role !== "management")) return null;
+  const email = contact.email ? normalizeContactEmail(contact.email) : null;
+  return {
+    names: [contact.name, contact.directOutreachManagerName].flatMap((name) =>
+      name?.trim() ? [name.trim()] : [],
+    ),
+    email,
+    company: contact.directOutreachManagerCompany?.trim(),
+    domain: email ? businessDomain(email.split("@").at(-1) ?? "") : null,
+  };
+}
+
+export function addArtistManagerRelationships(
+  index: ReturnType<typeof indexPastRelationships>,
+  artists: readonly RelationshipArtist[],
+) {
+  for (const artist of artists) {
+    const listedArtist = [artist.customName, artist.name].flatMap((name) =>
+      name ? index.artists.get(normalizeArtistName(name)) ?? [] : [],
+    )[0];
+    if (!listedArtist) continue;
+
+    const add = (map: Map<string, string>, key: string, label: string) => {
+      if (key && !map.has(key)) map.set(key, `${label} (via ${listedArtist})`);
+    };
+    for (const contact of artist.contacts) {
+      const identity = managerIdentity(contact);
+      if (!identity) continue;
+      const { names, email, company, domain } = identity;
+      for (const name of names) {
+        const key = normalizeArtistName(name);
+        const words = key.split(" ");
+        if (words.length >= 2 && !/\b(?:team|management|mgmt|booking)\b/.test(key)) {
+          add(index.managers, key, name);
+        }
+      }
+      if (email) add(index.managers, email, email);
+      if (company) add(index.companies, normalizeArtistName(company), company);
+      if (domain) add(index.domains, domain, domain);
+    }
+  }
+}
 
 export function matchPastRelationships(
   index: ReturnType<typeof indexPastRelationships>,
-  artist: { name: string; customName?: string | null; contacts: RelationshipContact[] },
+  artist: RelationshipArtist,
 ): RelationshipReason[] {
   const reasons = new Map<string, RelationshipReason>();
   const add = (kind: RelationshipReason["kind"], label?: string) => {
@@ -86,17 +137,14 @@ export function matchPastRelationships(
     }
   }
   for (const contact of artist.contacts) {
-    if (contact.state !== "active") continue;
-    const role = contact.role?.trim().toLowerCase();
-    if (role !== "manager" && role !== "management") continue;
-    for (const name of [contact.name, contact.directOutreachManagerName]) {
-      if (name) add("Manager", index.managers.get(normalizeArtistName(name)));
+    const identity = managerIdentity(contact);
+    if (!identity) continue;
+    const { names, email, company, domain } = identity;
+    for (const name of names) {
+      add("Manager", index.managers.get(normalizeArtistName(name)));
     }
-    const email = contact.email?.trim().toLowerCase();
     if (email) add("Manager", index.managers.get(email));
-    const company = contact.directOutreachManagerCompany;
     if (company) add("Company", index.companies.get(normalizeArtistName(company)));
-    const domain = email && businessDomain(email.split("@").at(-1) ?? "");
     if (domain) add("Company", index.domains.get(domain));
   }
   return [...reasons.values()];

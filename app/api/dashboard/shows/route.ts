@@ -19,6 +19,7 @@ const ALLOWED_PARAMETERS = new Set([
   "range",
   "src",
   "contact",
+  "relationship",
   "status",
   "search",
 ]);
@@ -33,6 +34,7 @@ const ENUM_PARAMETERS: Record<string, ReadonlySet<string>> = {
   range: new Set(["7d", "30d", "30-60d", "90d"]),
   src: new Set(["any", "statsfm", "spotify"]),
   contact: new Set(["any", "has", "needs"]),
+  relationship: new Set(["past"]),
   status: new Set(["any", "unsent", "sent", "opened", "clicked"]),
 };
 
