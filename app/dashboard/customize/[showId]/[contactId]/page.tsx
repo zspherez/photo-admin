@@ -52,6 +52,8 @@ import {
 import { captureTrajectoryAction } from "@/lib/trajectoryActionError";
 import { SESSION_COOKIE, getSessionAccess } from "@/lib/auth";
 import { artistDisplayName } from "@/lib/artistDisplayName";
+import { PastRelationshipBadge } from "@/components/past-relationship-badge";
+import { pastRelationshipsByArtist } from "@/lib/pastRelationshipSettings";
 
 export const dynamic = "force-dynamic";
 
@@ -510,6 +512,10 @@ export default async function CustomizePage({
     });
   }
   const routeSendability = sendabilityByContact.get(contactId);
+  const relationshipArtists = followUpParent?.coveredArtists.length
+    ? followUpParent.coveredArtists
+    : [{ artistId: contact.artistId, artist: contact.artist }];
+  const pastRelationships = await pastRelationshipsByArtist(relationshipArtists.map(({ artistId }) => artistId));
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-10">
@@ -523,6 +529,15 @@ export default async function CustomizePage({
         {artistDisplayName(contact.artist)} at {show.venueName},{" "}
         {formatShowDate(show.date, {})}
       </p>
+      {relationshipArtists.map(({ artistId, artist }) => {
+        const reasons = pastRelationships.get(artistId);
+        return reasons && (
+          <div key={artistId} className="mt-2 flex items-center gap-2 text-sm">
+            {relationshipArtists.length > 1 && artistDisplayName(artist)}
+            <PastRelationshipBadge reasons={reasons} />
+          </div>
+        );
+      })}
       {hasDirectOutreachNote(contact) && (
         <p className="mt-2 whitespace-pre-wrap rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
           <b>Direct outreach:</b> {contact.directOutreachNote}

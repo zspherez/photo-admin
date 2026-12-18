@@ -10,18 +10,21 @@ import {
   getDashboardRecommendationBadges,
   type DashboardRecommendationBadge,
 } from "@/lib/dashboardTrajectoryRecommendations";
+import type { DashboardAppendPayload } from "@/lib/dashboardTransport";
+import { pastRelationshipsByArtist } from "@/lib/pastRelationshipSettings";
 
 export interface DashboardInteractionState {
   sendabilityRows: OutreachSendability[];
   followUpEligibilityRows: FollowUpEligibility[];
   recommendationBadges: DashboardRecommendationBadge[];
+  pastRelationships?: DashboardAppendPayload["pastRelationships"];
 }
 
 export async function getDashboardInteractionState(
   shows: readonly MatchedShow[],
   now: Date
 ): Promise<DashboardInteractionState> {
-  const [sendabilityRows, followUpEligibilityRows, recommendationBadges] =
+  const [sendabilityRows, followUpEligibilityRows, recommendationBadges, pastRelationships] =
     await Promise.all([
     getOutreachSendabilityBatch(
       shows.flatMap((show) =>
@@ -42,10 +45,14 @@ export async function getDashboardInteractionState(
       now
     ),
     getDashboardRecommendationBadges(shows, now),
+    pastRelationshipsByArtist(shows.flatMap((show) =>
+      [...show.matchedArtists, ...show.otherArtists].map(({ id }) => id),
+    )),
   ]);
   return {
     sendabilityRows,
     followUpEligibilityRows,
     recommendationBadges,
+    ...(pastRelationships.size && { pastRelationships: Object.fromEntries(pastRelationships) }),
   };
 }

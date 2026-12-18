@@ -13,6 +13,8 @@ import {
 } from "@/lib/schedule";
 import { ComposeEmailForm } from "@/app/emails/new/compose-email-form";
 import { getSessionAccess, SESSION_COOKIE } from "@/lib/auth";
+import { PastRelationshipBadge } from "@/components/past-relationship-badge";
+import { pastRelationshipsByArtist } from "@/lib/pastRelationshipSettings";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Compose New Year's pitch" };
@@ -29,6 +31,7 @@ export default async function NewYearComposePage({
   if (access === "read_only") notFound();
   const run = (await loadNewYearRuns()).find((item) => item.artistId === artistId);
   if (!run) notFound();
+  const pastRelationships = (await pastRelationshipsByArtist([artistId])).get(artistId);
   const template = await readNewYearPitchTemplate();
   const { subject, html } = await renderNewYearPitch(
     template,
@@ -46,6 +49,7 @@ export default async function NewYearComposePage({
         Back to New Year&apos;s runs
       </Link>
       <h1 className="mt-3 text-2xl font-semibold">Pitch {run.artistName}</h1>
+      <PastRelationshipBadge reasons={pastRelationships} />
       <p className="mt-1 text-sm text-zinc-500">
         Review the recipient and edit the pitch before sending or scheduling.
         This email uses the <Link href="/new-years-runs/template" className="underline">New Year&apos;s pitch template</Link>.

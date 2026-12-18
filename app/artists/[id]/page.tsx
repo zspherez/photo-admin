@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { PastRelationshipBadge } from "@/components/past-relationship-badge";
+import { pastRelationshipsByArtist } from "@/lib/pastRelationshipSettings";
 import { appConfig } from "@/lib/appConfig";
 import Image from "next/image";
 import Link from "next/link";
@@ -421,6 +423,7 @@ export default async function ArtistPage({
     await getArtistPageData(id);
   const today = easternTodayStoredDate(now);
   if (!artist) return notFound();
+  const pastRelationships = (await pastRelationshipsByArtist([id])).get(id);
   const displayName = artistDisplayName(artist);
   const activeContacts = artist.contacts.filter(
     (contact) => contact.state === "active",
@@ -813,6 +816,7 @@ export default async function ArtistPage({
             </p>
           )}
           <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <PastRelationshipBadge reasons={pastRelationships} />
             {duplicateArtists.length > 0 && (
               <Badge tone="warning" size="xs">
                 Possible duplicate · {duplicateArtists.length + 1} records

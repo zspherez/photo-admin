@@ -78,6 +78,8 @@ import {
 import { requireServerActionAuth } from "@/lib/auth";
 import { refreshWorkflowViews } from "@/lib/workflowRefresh";
 import { artistDisplayName } from "@/lib/artistDisplayName";
+import { PastRelationshipBadge } from "@/components/past-relationship-badge";
+import { pastRelationshipsByArtist } from "@/lib/pastRelationshipSettings";
 import {
   canMarkOutreachManually,
   isActiveManualOutreachMarker,
@@ -1553,6 +1555,7 @@ export default async function FestivalDetailPage({
     }
   }
 
+  const pastRelationships = await pastRelationshipsByArtist(filtered.map(({ artist }) => artist.id));
   const filterOptions: { key: FestivalFilter; label: string }[] = [
     { key: "all", label: "All" },
     { key: "matched", label: "Matched" },
@@ -2039,6 +2042,7 @@ export default async function FestivalDetailPage({
                       >
                         {artistDisplayName(r.artist)}
                       </ArtistLink>
+                      <PastRelationshipBadge reasons={pastRelationships.get(r.artist.id)} />
                       {r.topSignal && (
                         <Badge tone="success">
                           {formatRankLabel(

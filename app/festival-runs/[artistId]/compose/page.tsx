@@ -9,6 +9,8 @@ import { readFestivalRunPitchTemplate, renderFestivalRunPitch } from "@/lib/fest
 import { formatCustomEmailScheduleInput, getNextNormalOutreachDispatch } from "@/lib/schedule";
 import { ComposeEmailForm } from "@/app/emails/new/compose-email-form";
 import { getSessionAccess, SESSION_COOKIE } from "@/lib/auth";
+import { PastRelationshipBadge } from "@/components/past-relationship-badge";
+import { pastRelationshipsByArtist } from "@/lib/pastRelationshipSettings";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Compose festival run pitch" };
@@ -25,6 +27,7 @@ export default async function FestivalRunComposePage({
   if (access === "read_only") notFound();
   const run = (await loadFestivalRuns()).find((item) => item.artistId === artistId);
   if (!run) notFound();
+  const pastRelationships = (await pastRelationshipsByArtist([artistId])).get(artistId);
   const template = await readFestivalRunPitchTemplate();
   const { subject, html } = await renderFestivalRunPitch(
     template, run.artistName, run.shows,
@@ -40,6 +43,7 @@ export default async function FestivalRunComposePage({
         Back to festival runs
       </Link>
       <h1 className="mt-3 text-2xl font-semibold">Pitch {run.artistName}</h1>
+      <PastRelationshipBadge reasons={pastRelationships} />
       <p className="mt-1 text-sm text-zinc-500">
         Review the recipient and edit the pitch before sending or scheduling.
         This email uses the <Link href="/festival-runs/template" className="underline">festival run pitch template</Link>.

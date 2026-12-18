@@ -23,6 +23,8 @@ import {
 } from "@/lib/searchParams";
 import { withWorkflowReturnTo } from "@/lib/workflowLinks";
 import { artistDisplayName } from "@/lib/artistDisplayName";
+import { PastRelationshipBadge } from "@/components/past-relationship-badge";
+import { pastRelationshipsByArtist } from "@/lib/pastRelationshipSettings";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Artists" };
@@ -164,6 +166,7 @@ export default async function ArtistsPage({
     return artist ? [artist] : [];
   });
   const returnTo = artistsHref(view, search, pagination.page);
+  const pastRelationships = await pastRelationshipsByArtist(artists.map(({ id }) => id));
   const tabs: Array<{ view: ArtistView; label: string; count: number }> = [
     { view: "all", label: "All", count: counts.all },
     { view: "with", label: "With contacts", count: counts.with },
@@ -274,6 +277,7 @@ export default async function ArtistsPage({
                         {artistDisplayName(artist)}
                       </Link>
                       <div className="mt-1">
+                        <PastRelationshipBadge reasons={pastRelationships.get(artist.id)} />{" "}
                         {(duplicateCountById.get(artist.id) ?? 1) > 1 && (
                           <Badge tone="warning">
                             Possible duplicate ·{" "}
