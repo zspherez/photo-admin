@@ -54,6 +54,7 @@ test("dashboard batch API rejects unknown, duplicate, and invalid inputs", async
     "https://example.test/api/dashboard/shows?cursor=abc&cursor=def",
     "https://example.test/api/dashboard/shows?cursor=abc&mode=admin",
     "https://example.test/api/dashboard/shows?cursor=abc&search=%20trim%20",
+    "https://example.test/api/dashboard/shows?cursor=abc&relationship=all",
   ]) {
     const response = await handleDashboardShowsRequest(
       new NextRequest(url),
@@ -77,6 +78,9 @@ test("dashboard batch API rejects unknown, duplicate, and invalid inputs", async
     )?.query.mode,
     "all-nyc"
   );
+  assert.equal(parseDashboardBatchRequest(
+    new URL("https://example.test/api/dashboard/shows?cursor=abc&relationship=past"),
+  )?.query.filters.relationship, "past");
 });
 
 test("dashboard batch API separates invalid cursors from gone snapshots", async () => {

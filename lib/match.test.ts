@@ -11,7 +11,7 @@ import {
   isDashboardArtistVisible,
   parseDashboardQuery,
 } from "./match";
-import { dashboardHrefWithoutLegacyPage } from "./dashboardQuery";
+import { buildDashboardBatchHref, dashboardHrefWithoutLegacyPage } from "./dashboardQuery";
 
 test("dashboard filters parse shareable URL state and reject invalid values", () => {
   assert.deepEqual(
@@ -110,6 +110,22 @@ test("dashboard URL generation omits defaults and obsolete page state", () => {
     "/dashboard?mode=dismissed&search=Jamie+xx&marked=1"
   );
   assert.equal(dashboardHrefWithoutLegacyPage({ mode: "matched" }), null);
+});
+
+test("past relationships restrict the same non-rejected artist used to match the show", () => {
+  const query = parseDashboardQuery({ relationship: "past", search: "Bicep" });
+  assert.equal(buildDashboardHref(query), "/dashboard?relationship=past&search=Bicep");
+  assert.equal(
+    new URL(buildDashboardBatchHref(query, "cursor"), "https://example.test")
+      .searchParams.get("relationship"),
+    "past",
+  );
+  const now = new Date("2026-07-20T22:00:00Z");
+  const association = dashboardShowWhere("matched", query.filters, now, ["related"]).artists?.some;
+  assert.equal(association?.rejectedAt, null);
+  assert.ok(JSON.stringify(association?.artist).includes('"name":{"contains":"Bicep"'));
+  assert.ok(JSON.stringify(association?.artist).includes('"id":{"in":["related"]}'));
+  assert.ok(JSON.stringify(dashboardShowWhere("matched", query.filters, now).artists).includes('"id":{"in":[]}'));
 });
 
 test("dashboard date ranges use Eastern calendar dates", () => {

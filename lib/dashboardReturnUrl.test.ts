@@ -202,3 +202,13 @@ test("artist workflow actions preserve safe festival returns and reject unsafe r
     );
   }
 });
+test("festival list and lineup return paths retain the past relationship filters", () => {
+  assert.equal(
+    workflowReturnPath("/festivals?includeInternational=0&relationship=past"),
+    "/festivals?includeInternational=0&relationship=past",
+  );
+  assert.equal(
+    workflowReturnPath("/festivals/show_123?filter=past_relationship&relationship=past"),
+    "/festivals/show_123?filter=past_relationship&includeInternational=1&relationship=past",
+  );
+});

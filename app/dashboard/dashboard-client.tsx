@@ -103,6 +103,7 @@ interface Props {
   sendabilityRows: OutreachSendability[];
   followUpEligibilityRows: FollowUpEligibility[];
   recommendationBadges: DashboardRecommendationBadge[];
+  showRelationshipFilter: boolean;
   pastRelationships?: Record<string, RelationshipReason[]>;
 }
 
@@ -191,6 +192,7 @@ export function DashboardClient({
   sendabilityRows: initialSendabilityRows,
   followUpEligibilityRows: initialFollowUpEligibilityRows,
   recommendationBadges: initialRecommendationBadges,
+  showRelationshipFilter,
   pastRelationships: initialPastRelationships,
 }: Props) {
   const { modeCounts } = data;
@@ -312,6 +314,7 @@ export function DashboardClient({
     filters.range !== DEFAULT_FILTERS.range ||
     filters.source !== DEFAULT_FILTERS.source ||
     filters.contact !== DEFAULT_FILTERS.contact ||
+    filters.relationship === "past" ||
     filters.status !== DEFAULT_FILTERS.status;
 
   useEffect(() => {
@@ -853,6 +856,9 @@ export function DashboardClient({
           {filters.status !== DEFAULT_FILTERS.status && (
             <input type="hidden" name="status" value={filters.status} />
           )}
+          {filters.relationship === "past" && (
+            <input type="hidden" name="relationship" value="past" />
+          )}
           <input
             key={filters.search}
             type="search"
@@ -928,6 +934,21 @@ export function DashboardClient({
           ))}
         </div>
       </Card>
+      {showRelationshipFilter && (
+        <Link
+          href={buildDashboardHref(queryWith(query, {
+            filters: { relationship: filters.relationship === "past" ? undefined : "past" },
+          }))}
+          role="switch"
+          aria-checked={filters.relationship === "past"}
+          className={cn(
+            "mt-3 inline-flex rounded-full border px-3 py-1 text-xs font-medium",
+            filters.relationship === "past" && "border-violet-500 text-violet-700 dark:text-violet-300",
+          )}
+        >
+          Past relationship
+        </Link>
+      )}
 
       <div className="mt-5 flex flex-wrap items-center justify-between gap-2 text-xs text-zinc-500">
         <span>

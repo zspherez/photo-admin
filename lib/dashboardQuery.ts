@@ -23,6 +23,7 @@ export interface MatchFilters {
   range: RangeFilter;
   source: SourceFilter;
   contact: ContactFilter;
+  relationship?: "past";
   status: StatusFilter;
   search: string;
 }
@@ -78,6 +79,7 @@ export function parseDashboardQuery(
   return {
     mode: parsedMode,
     filters: {
+      ...(firstSearchParam(searchParams.relationship) === "past" && { relationship: "past" }),
       range:
         range === "7d" ||
         range === "30d" ||
@@ -124,6 +126,7 @@ export function buildDashboardHref(query: DashboardQuery): string {
   if (query.filters.contact !== DEFAULT_FILTERS.contact) {
     params.set("contact", query.filters.contact);
   }
+  if (query.filters.relationship === "past") params.set("relationship", "past");
   if (query.filters.status !== DEFAULT_FILTERS.status) {
     params.set("status", query.filters.status);
   }

@@ -79,7 +79,7 @@ import { requireServerActionAuth } from "@/lib/auth";
 import { refreshWorkflowViews } from "@/lib/workflowRefresh";
 import { artistDisplayName } from "@/lib/artistDisplayName";
 import { PastRelationshipBadge } from "@/components/past-relationship-badge";
-import { pastRelationshipsByArtist } from "@/lib/pastRelationshipSettings";
+import { canViewPastRelationships, pastRelationshipsByArtist } from "@/lib/pastRelationshipSettings";
 import {
   canMarkOutreachManually,
   isActiveManualOutreachMarker,
@@ -520,6 +520,7 @@ async function bulkSend(formData: FormData) {
   const listView = parseFestivalListView({
     includeInternational: formData.get("includeInternational"),
     dismissed: formData.get("dismissed"),
+    relationship: formData.get("relationship"),
   });
   if (!showId) {
     redirect(festivalListPath(listView));
@@ -990,6 +991,7 @@ async function queueFestivalManagerResearch(formData: FormData) {
   const listView = parseFestivalListView({
     includeInternational: formData.get("includeInternational"),
     dismissed: formData.get("dismissed"),
+    relationship: formData.get("relationship"),
   });
   if (!showId) redirect("/festivals");
 
@@ -1022,6 +1024,7 @@ async function saveFestivalUtmCampaign(formData: FormData) {
   const listView = parseFestivalListView({
     includeInternational: formData.get("includeInternational"),
     dismissed: formData.get("dismissed"),
+    relationship: formData.get("relationship"),
   });
   if (!showId) redirect(festivalListPath(listView));
 
@@ -1084,6 +1087,7 @@ export default async function FestivalDetailPage({
     followup_sent?: SearchParamValue;
     followup_scheduled?: SearchParamValue;
     includeInternational?: SearchParamValue;
+    relationship?: SearchParamValue;
     dismissed?: SearchParamValue;
     utm_saved?: SearchParamValue;
     lineup_added?: SearchParamValue;
@@ -1094,7 +1098,10 @@ export default async function FestivalDetailPage({
 }) {
   const { showId } = await params;
   const sp = await searchParams;
-  const filter = parseFestivalFilter(sp.filter);
+  const canViewRelationships = await canViewPastRelationships();
+  const requestedFilter = parseFestivalFilter(sp.filter);
+  const filter = requestedFilter === "past_relationship" && !canViewRelationships
+    ? "all" : requestedFilter;
   const genreFilter = parseFestivalGenre(sp.genre);
   const listView = parseFestivalListView(sp);
   const notices = {
@@ -1399,6 +1406,7 @@ export default async function FestivalDetailPage({
         }),
       ),
   );
+  const pastRelationships = await pastRelationshipsByArtist(rows.map(({ artist }) => artist.id));
   const filtered = rows.filter((r) => {
     if (filter === "rejected") {
       if (!r.association.rejectedAt) return false;
@@ -1409,6 +1417,7 @@ export default async function FestivalDetailPage({
     if (filter === "matched_with_contact" && !(r.matched && !!r.contact)) return false;
     if (filter === "needs_contact" && !(r.matched && !r.contact)) return false;
     if (filter === "manager_needed" && !r.managerResearchEligible) return false;
+    if (filter === "past_relationship" && !pastRelationships.has(r.artist.id)) return false;
     if (
       filter === "shared_management" &&
       !sharedManagementArtistIds.has(r.artist.id)
@@ -1555,7 +1564,6 @@ export default async function FestivalDetailPage({
     }
   }
 
-  const pastRelationships = await pastRelationshipsByArtist(filtered.map(({ artist }) => artist.id));
   const filterOptions: { key: FestivalFilter; label: string }[] = [
     { key: "all", label: "All" },
     { key: "matched", label: "Matched" },
@@ -1563,6 +1571,7 @@ export default async function FestivalDetailPage({
     { key: "needs_contact", label: "Needs email" },
     { key: "manager_needed", label: "Manager needed" },
     { key: "shared_management", label: "Shared management" },
+    ...(canViewRelationships ? [{ key: "past_relationship", label: "Past relationship" } as const] : []),
     { key: "unsent", label: "Unsent" },
     { key: "rejected", label: "Rejected" },
   ];
@@ -1600,6 +1609,7 @@ export default async function FestivalDetailPage({
             <input type="hidden" name="genre" value={genreFilter} />
             <input type="hidden" name="returnTo" value={returnTo} />
             <input type="hidden" name="includeInternational" value={listView.includeInternational ? "1" : "0"} />
+            {listView.pastRelationship && <input type="hidden" name="relationship" value="past" />}
             {listView.dismissed && (
               <input type="hidden" name="dismissed" value="1" />
             )}
@@ -1652,6 +1662,7 @@ export default async function FestivalDetailPage({
           <input type="hidden" name="genre" value={genreFilter} />
           <input type="hidden" name="returnTo" value={returnTo} />
           <input type="hidden" name="includeInternational" value={listView.includeInternational ? "1" : "0"} />
+          {listView.pastRelationship && <input type="hidden" name="relationship" value="past" />}
           {listView.dismissed && (
             <input type="hidden" name="dismissed" value="1" />
           )}
@@ -1936,6 +1947,7 @@ export default async function FestivalDetailPage({
             genre: genreFilter,
             includeInternational: listView.includeInternational ? "1" : "0",
             dismissed: listView.dismissed ? "1" : "0",
+            ...(listView.pastRelationship && { relationship: "past" }),
             returnTo,
           }}
           candidates={bulkConfirmationCandidates}

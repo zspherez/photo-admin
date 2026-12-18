@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
-  emptyRelationships, indexPastRelationships, invalidRelationshipDomain, matchPastRelationships,
+  addArtistManagerRelationships, emptyRelationships, indexPastRelationships,
+  invalidRelationshipDomain, matchPastRelationships,
 } from "./pastRelationships";
 
 const manager = {
@@ -50,4 +51,34 @@ test("does not flag stale or non-management contacts, lookalike domains or share
       { ...manager, email: "jd@gmail.com" },
     ],
   }), []);
+});
+
+test("derives shared managers, companies and business domains only from listed artists", () => {
+  const index = indexPastRelationships({ ...emptyRelationships, artists: "Listed Artist" });
+  addArtistManagerRelationships(index, [
+    { name: "Original Name", customName: "Listed Artist", contacts: [
+      { ...manager, directOutreachManagerCompany: "North Star Management" },
+      { ...manager, name: null, email: "known@gmail.com" },
+      { ...manager, name: "Old Manager", email: "old@previous.co", state: "quarantined" },
+      { ...manager, name: "Booking Agent", email: "agent@booking.co", role: "booking" },
+    ] },
+    { name: "Unlisted Artist", contacts: [{ ...manager, name: null, email: "x@unrelated.co" }] },
+  ]);
+  const matches = (email: string, name: string | null = null, company: string | null = null) =>
+    matchPastRelationships(index, { name: "Another Artist", contacts: [
+      { ...manager, email, name, directOutreachManagerCompany: company },
+    ] });
+  assert.deepEqual(matches("other@northstar.co"), [
+    { kind: "Company", label: "northstar.co (via Listed Artist)" },
+  ]);
+  assert.deepEqual(matches("new@elsewhere.co", "Jane Doe", "North Star Management"), [
+    { kind: "Manager", label: "Jane Doe (via Listed Artist)" },
+    { kind: "Company", label: "North Star Management (via Listed Artist)" },
+  ]);
+  assert.deepEqual(matches("known@gmail.com"), [
+    { kind: "Manager", label: "known@gmail.com (via Listed Artist)" },
+  ]);
+  for (const email of ["someone@gmail.com", "x@previous.co", "x@booking.co", "x@unrelated.co"]) {
+    assert.deepEqual(matches(email), []);
+  }
 });

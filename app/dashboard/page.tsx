@@ -60,7 +60,7 @@ export default async function DashboardPage({
   const params = await searchParams;
   const legacyPageRedirect = dashboardHrefWithoutLegacyPage(params);
   if (legacyPageRedirect) redirect(legacyPageRedirect);
-  const query = parseDashboardQuery(params);
+  const parsedQuery = parseDashboardQuery(params);
   const sent = firstSearchParam(params.sent);
   const error = firstSearchParam(params.error);
   const added = firstSearchParam(params.added);
@@ -79,6 +79,9 @@ export default async function DashboardPage({
   const configuration = getAuthConfiguration();
   const cookieValue = (await cookies()).get(SESSION_COOKIE)?.value;
   const access = await getSessionAccess(cookieValue);
+  const query = access === "read_only" && parsedQuery.filters.relationship
+    ? { ...parsedQuery, filters: { ...parsedQuery.filters, relationship: undefined } }
+    : parsedQuery;
   const { ownerKey, persistenceScope } = dashboardSessionIdentity(
     cookieValue,
     configuration
@@ -158,6 +161,7 @@ export default async function DashboardPage({
         query={query}
         persistenceScope={persistenceScope}
         isWeekend={isWeekendET(now)}
+        showRelationshipFilter={access !== "read_only"}
         nextDispatchBoundary={{
           renderedAtMs: now.getTime(),
           dispatchAtMs: nextDispatch.getTime(),

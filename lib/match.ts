@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
+import { pastRelationshipsByArtist } from "@/lib/pastRelationshipSettings";
 import {
   addDateOnlyDays,
   easternDateOnly,
@@ -223,7 +224,8 @@ function matchingArtistWhere(
 export function dashboardShowWhere(
   mode: DashboardMode,
   filters: MatchFilters,
-  now: Date
+  now: Date,
+  relationshipArtistIds: string[] = [],
 ): Prisma.ShowWhereInput {
   const dates = getDashboardDateRange(filters.range, now);
   const artistFilters: Prisma.ArtistWhereInput[] =
@@ -246,6 +248,9 @@ export function dashboardShowWhere(
           : { none: { state: "active" } },
     });
   }
+  if (filters.relationship === "past") {
+    artistFilters.push({ id: { in: relationshipArtistIds } });
+  }
 
   const where: Prisma.ShowWhereInput = {
     date: { gte: dates.start, lte: dates.end },
@@ -264,6 +269,7 @@ export function dashboardShowWhere(
       ? {
           artists: {
             some: {
+              ...(filters.relationship === "past" && { rejectedAt: null }),
               artist: {
                 AND: artistFilters,
               },
@@ -393,11 +399,26 @@ function countShows(where: Prisma.ShowWhereInput): Promise<number> {
 function countDashboardMode(
   mode: DashboardMode,
   query: DashboardQuery,
-  now: Date
+  now: Date,
+  relationshipArtistIds: string[] = [],
 ): Promise<number> {
   return mode === query.mode
     ? Promise.resolve(0)
-    : countShows(dashboardShowWhere(mode, query.filters, now));
+    : countShows(dashboardShowWhere(mode, query.filters, now, relationshipArtistIds));
+}
+
+async function dashboardRelationshipArtistIds(filters: MatchFilters, now: Date) {
+  if (filters.relationship !== "past") return [];
+  const { start, end } = getDashboardDateRange(filters.range, now);
+  const candidates = await db.showArtist.findMany({
+    where: {
+      rejectedAt: null,
+      show: { date: { gte: start, lte: end }, isFestival: false, syncStatus: "active" },
+    },
+    distinct: ["artistId"],
+    select: { artistId: true },
+  });
+  return [...(await pastRelationshipsByArtist(candidates.map(({ artistId }) => artistId))).keys()];
 }
 
 function parseGenres(value: string | null): string[] {
@@ -602,7 +623,8 @@ async function cleanupExpiredDashboardSnapshots(now: Date): Promise<void> {
 async function createDashboardSnapshot(
   query: DashboardQuery,
   ownerKey: string,
-  snapshotAt: Date
+  snapshotAt: Date,
+  relationshipArtistIds: string[],
 ): Promise<{
   id: string;
   total: number;
@@ -616,7 +638,7 @@ async function createDashboardSnapshot(
   return db.$transaction(
     async (transaction) => {
       const orderedShows = await transaction.show.findMany({
-        where: dashboardShowWhere(query.mode, query.filters, snapshotAt),
+        where: dashboardShowWhere(query.mode, query.filters, snapshotAt, relationshipArtistIds),
         // Snapshot positions freeze the deterministic cursor order: date ASC,
         // then show ID ASC for ties.
         orderBy: [{ date: "asc" }, { id: "asc" }],
@@ -763,6 +785,7 @@ export async function getDashboardData(
   ownerKey: string,
   now: Date = new Date()
 ): Promise<DashboardData> {
+  const relationshipArtistIds = await dashboardRelationshipArtistIds(query.filters, now);
   const [
     snapshot,
     matchedCount,
@@ -773,12 +796,12 @@ export async function getDashboardData(
     totalUpcoming,
     totalSignals,
   ] = await Promise.all([
-    createDashboardSnapshot(query, ownerKey, now),
-    countDashboardMode("matched", query, now),
-    countDashboardMode("all-nyc", query, now),
-    countDashboardMode("unknown", query, now),
-    countDashboardMode("interested", query, now),
-    countDashboardMode("dismissed", query, now),
+    createDashboardSnapshot(query, ownerKey, now, relationshipArtistIds),
+    countDashboardMode("matched", query, now, relationshipArtistIds),
+    countDashboardMode("all-nyc", query, now, relationshipArtistIds),
+    countDashboardMode("unknown", query, now, relationshipArtistIds),
+    countDashboardMode("interested", query, now, relationshipArtistIds),
+    countDashboardMode("dismissed", query, now, relationshipArtistIds),
     db.show.count({
       where: {
         date: { gte: easternTodayStoredDate(now) },
