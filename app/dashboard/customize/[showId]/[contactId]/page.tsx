@@ -5,7 +5,6 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { db } from "@/lib/db";
 import { readFestivalShowTemplate } from "@/lib/festivalShowTemplate";
-import { festivalArtistsTemplateName } from "@/lib/festivalArtistTemplateName";
 import { workflowReturnPath } from "@/lib/dashboardReturnUrl";
 import {
   getFollowUpEligibilityBatch,
@@ -304,28 +303,9 @@ export default async function CustomizePage({
   const retrySnapshotById = new Map(
     retrySnapshots.map((snapshot) => [snapshot.id, snapshot]),
   );
-  const followUpArtists =
-    followUpParent?.coveredArtists.length
-      ? followUpParent.coveredArtists.map(({ artistId, artist }) => ({
-          artistId,
-          artistName: artistDisplayName(artist),
-        }))
-      : [{ artistId: contact.artistId, artistName: artistDisplayName(contact.artist) }];
-  const templateArtistName =
-    access === "read_only" ||
-    (followUpMode &&
-      (followUpEligibility?.mode === "retry" ||
-        followUpEligibility?.state === "pending" ||
-        followUpEligibility?.state === "sent")) ||
-    (!followUpMode && !hasFreshRecipient)
-      ? followUpMode ? followUpArtistName : artistDisplayName(contact.artist)
-      : await festivalArtistsTemplateName({
-          showId,
-          isFestival: show.isFestival,
-          artists: followUpMode
-            ? followUpArtists
-            : [{ artistId: contact.artistId, artistName: artistDisplayName(contact.artist) }],
-        });
+  const templateArtistName = followUpMode
+    ? followUpArtistName
+    : artistDisplayName(contact.artist);
   const renderedContentByContact = new Map(
     await Promise.all(
       eligibleContacts.map(async (candidate) => {

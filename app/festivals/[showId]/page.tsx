@@ -1179,12 +1179,6 @@ export default async function FestivalDetailPage({
     festival.b2bSets.flatMap((set) => set.members.map((member) => member.artistId))
   );
   const b2bNames = new Set(festival.b2bSets.map((set) => set.name));
-  const pairingCounts = new Map<string, number>();
-  for (const set of festival.b2bSets) {
-    for (const member of set.members) {
-      pairingCounts.set(member.artistId, (pairingCounts.get(member.artistId) ?? 0) + 1);
-    }
-  }
   const baseRows = festival.artists.filter(({ artist }) =>
     !b2bNames.has(artist.name) || b2bMemberIds.has(artist.id)
   ).map((sa) => {
@@ -1266,7 +1260,6 @@ export default async function FestivalDetailPage({
         rejectedAt: sa.rejectedAt,
       },
       artist: a,
-      pairingCount: pairingCounts.get(a.id) ?? 0,
       topSignal,
       matched,
       contact,
@@ -1424,8 +1417,7 @@ export default async function FestivalDetailPage({
     ) return false;
     if (
       filter === "unsent" &&
-      (r.pairingCount > 1 ||
-        !r.bulkSendabilities.some(({ sendability }) => sendability?.sendable))
+      !r.bulkSendabilities.some(({ sendability }) => sendability?.sendable)
     ) {
       return false;
     }
@@ -1464,7 +1456,6 @@ export default async function FestivalDetailPage({
   const addedBulkSelections = new Set<string>();
   if (outreachEnabled) {
     for (const row of filtered) {
-      if (row.pairingCount > 1) continue;
       for (const followUp of row.followUpEligibilities.filter(
         (eligibility) => eligibility.eligible && eligibility.contactId,
       )) {
@@ -1968,12 +1959,10 @@ export default async function FestivalDetailPage({
               const canSend =
                 outreachEnabled &&
                 !r.association.rejectedAt &&
-                r.pairingCount <= 1 &&
                 r.sendability?.sendable === true;
               const canCustomize =
                 outreachEnabled &&
                 !r.association.rejectedAt &&
-                r.pairingCount <= 1 &&
                 !!r.contact &&
                 !r.followUpEligibility &&
                 r.sendability?.mode !== "retry";
@@ -1981,9 +1970,7 @@ export default async function FestivalDetailPage({
               const canBulkSelect = bulkCandidates.length > 0;
               const checkboxId = `festival-outreach-${r.artist.id}-${setName ?? "solo"}`;
               const reasonId = `${checkboxId}-reason`;
-              const disabledReason = r.pairingCount > 1
-                ? "Cannot send automatically: artist appears in multiple B2B sets"
-                : !r.contact
+              const disabledReason = !r.contact
                 ? "No email contact"
                 : r.sendability?.reason ?? "Outreach is unavailable";
               const statusLabel = sendabilityLabel(
@@ -2122,7 +2109,7 @@ export default async function FestivalDetailPage({
                         className="mt-0.5 text-xs text-amber-700 dark:text-amber-400"
                       >
                         No email contact
-                        {displayStatus && (
+                        {displayStatus && displayStatus !== "No email contact" && (
                           <>
                             {" · "}
                             <span title={scheduledTooltip ?? undefined}>
