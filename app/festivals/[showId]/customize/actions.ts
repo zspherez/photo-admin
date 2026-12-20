@@ -12,7 +12,6 @@ import {
 import { buildVarsForShow, applyTemplate } from "@/lib/template";
 import { renderTrackedEmailHtml } from "@/lib/emailUtm";
 import { readEmailUtmSettingsSnapshot } from "@/lib/generalSettings";
-import { festivalArtistTemplateName } from "@/lib/festivalArtistTemplateName";
 import { artistDisplayName } from "@/lib/artistDisplayName";
 import { normalizeEmail } from "@/lib/resend";
 
@@ -98,12 +97,7 @@ export async function previewFestivalTemplateAction(
     return { ok: false, error: "The sample recipient is no longer available" };
   }
   const vars = await buildVarsForShow({
-    artistName: await festivalArtistTemplateName({
-      showId,
-      artistId: contact.artistId,
-      artistName: artistDisplayName(contact.artist),
-      isFestival: show.isFestival,
-    }),
+    artistName: artistDisplayName(contact.artist),
     managerName: contact.name,
     venueName: show.venueName,
     showDate: show.date,

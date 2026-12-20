@@ -88,6 +88,24 @@ test("outreach personalization uses artist display-name overrides", () => {
   );
   assert.match(source, /artist: \{ select: \{ name: true, customName: true \} \}/);
 });
+
+test("festival sends and previews use covered artist names, never B2B set names", () => {
+  const source = readFileSync(new URL("./sendOutreach.ts", import.meta.url), "utf8");
+  const original = source.slice(source.indexOf("async function prepareOriginalOutreach"), source.indexOf("async function prepareFollowUpOutreach"));
+  const followUp = source.slice(source.indexOf("async function prepareFollowUpOutreach"), source.indexOf("async function currentAttempt"));
+  const customize = readFileSync("app/dashboard/customize/[showId]/[contactId]/page.tsx", "utf8");
+  const preview = readFileSync("app/festivals/[showId]/customize/actions.ts", "utf8");
+  assert.match(original, /multiArtistFestival\s*\? coveredArtistNames\.join\(", "\)\s*: artistDisplayName\(contact\.artist\)/);
+  assert.match(followUp, /trackingArtistName = coveredArtists\s*\.map\(\(covered\) => artistDisplayName\(covered\.artist\)\)\s*\.join\(", "\)/);
+  for (const path of [original, followUp]) {
+    assert.match(path, /buildVarsForShow\(\{\s*artistName: trackingArtistName/);
+  }
+  assert.match(customize, /templateArtistName = followUpMode\s*\? followUpArtistName\s*: artistDisplayName\(contact\.artist\)/);
+  assert.match(preview, /buildVarsForShow\(\{\s*artistName: artistDisplayName\(contact\.artist\)/);
+  for (const path of [original, followUp, customize, preview]) {
+    assert.doesNotMatch(path, /festivalArtists?TemplateName|festivalB2b/);
+  }
+});
 import {
   RESEND_IDEMPOTENCY_RETENTION_MS,
   RESEND_PROVIDER_REQUEST_TIMEOUT_MS,
