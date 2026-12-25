@@ -653,7 +653,7 @@ test("arbitrary email UI normalizes previews and explains deliverability limits"
     "utf8",
   );
 
-  assert.match(editor, /normalizeArbitraryEmailPreviewAction\(html, utm\)/);
+  assert.match(editor, /normalizeArbitraryEmailPreviewAction\(\s*appendArbitraryEmailQuote\(html, quotedHtml\),\s*utm,/);
   assert.match(compose, /previewNormalization="arbitrary-email"/);
   assert.match(compose, /avoids malformed MIME\/HTML/);
   assert.match(compose, /DNS authentication/);

@@ -12,6 +12,8 @@ import {
 } from "@/app/emails/actions";
 import { EmailBulkSelection } from "@/components/email-bulk-selection";
 import { db } from "@/lib/db";
+import { canFollowUpArbitraryEmail } from "@/lib/arbitraryEmailFollowUp";
+import { LinkButton } from "@/components/ui/button";
 import { readAttachmentManifest } from "@/lib/emailAttachments";
 import { getPagination } from "@/lib/match";
 import { formatScheduledTime } from "@/lib/schedule";
@@ -124,6 +126,7 @@ export default async function EmailsPage({
       status: true,
       error: true,
       sentAt: true,
+      testSend: true,
       scheduledFor: true,
       nextAttemptAt: true,
       createdAt: true,
@@ -314,6 +317,17 @@ export default async function EmailsPage({
                     </td>
                     <td data-label="Status" className="px-4 py-3">
                       <Badge tone={statusTone(email.status)}>{email.status.replace("_", " ")}</Badge>
+                      {canFollowUpArbitraryEmail(email) && (
+                        <div className="mt-2">
+                          <LinkButton
+                            href={`/emails/new?followUp=${encodeURIComponent(email.id)}`}
+                            variant="secondary"
+                            size="sm"
+                          >
+                            Follow up
+                          </LinkButton>
+                        </div>
+                      )}
                       {["scheduled", "retry_scheduled"].includes(
                         email.status,
                       ) && (
