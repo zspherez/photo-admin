@@ -13,12 +13,16 @@ export function ComposeEmailForm({
   initialRecipients = "",
   initialSubject = "",
   initialHtml = "<p></p>",
+  followUpId,
+  quotedHtml,
 }: {
   compositionId: string;
   defaultScheduleTime: string;
   initialRecipients?: string;
   initialSubject?: string;
   initialHtml?: string;
+  followUpId?: string;
+  quotedHtml?: string;
 }) {
   const [files, setFiles] = useState<File[]>([]);
   const [state, formAction] = useActionState(async (previous: { error: string | null }, data: FormData) => {
@@ -33,6 +37,7 @@ export function ComposeEmailForm({
   return (
     <form action={formAction} className="space-y-6">
       <input type="hidden" name="compositionId" value={compositionId} />
+      {followUpId && <input type="hidden" name="followUpId" value={followUpId} />}
       <div>
         <label htmlFor="recipients" className="text-sm font-medium">
           Recipients
@@ -63,6 +68,7 @@ export function ComposeEmailForm({
       <TemplateEditor
         initialSubject={initialSubject}
         initialHtml={initialHtml}
+        quotedHtml={quotedHtml}
         variables={[]}
         previewNormalization="arbitrary-email"
       />

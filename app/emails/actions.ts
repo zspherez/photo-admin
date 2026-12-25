@@ -8,6 +8,8 @@ import {
   type ArbitraryEmailUtmValues,
 } from "@/lib/arbitraryEmail";
 import { normalizeArbitraryEmailContent } from "@/lib/arbitraryEmailContent";
+import { arbitraryEmailFollowUpQuote, arbitraryEmailFollowUpSource } from "@/lib/arbitraryEmailFollowUp";
+import { appendArbitraryEmailQuote } from "@/lib/arbitraryEmailQuote";
 import { requireServerActionAuth } from "@/lib/auth";
 import {
   cancelScheduledArbitraryEmail,
@@ -46,10 +48,26 @@ export async function sendArbitraryEmailAction(
   formData: FormData,
 ): Promise<ArbitraryEmailActionState> {
   await requireServerActionAuth("/emails/new");
+  let html = String(formData.get("html") ?? "");
+  const followUpId = formData.get("followUpId");
+  if (followUpId !== null) {
+    if (typeof followUpId !== "string" || !followUpId || followUpId.length > 128) {
+      return { error: "The previous email is unavailable" };
+    }
+    const reply = arbitraryEmailFollowUpQuote(html);
+    if (!reply) return { error: "Enter a valid follow-up message above the previous email" };
+    const source = await db.arbitraryEmail.findFirst({
+      where: { id: followUpId, ...arbitraryEmailFollowUpSource },
+      select: { html: true },
+    });
+    const quote = source && arbitraryEmailFollowUpQuote(source.html);
+    if (!quote) return { error: "The previous email is unavailable" };
+    html = appendArbitraryEmailQuote(reply, quote);
+  }
   const parsed = parseArbitraryEmailInput({
     recipients: String(formData.get("recipients") ?? ""),
     subject: String(formData.get("subject") ?? ""),
-    html: String(formData.get("html") ?? ""),
+    html,
     utm_source: String(formData.get("utm_source") ?? ""),
     utm_medium: String(formData.get("utm_medium") ?? ""),
     utm_campaign: String(formData.get("utm_campaign") ?? ""),

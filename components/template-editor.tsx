@@ -5,6 +5,7 @@ import StarterKit from "@tiptap/starter-kit";
 import Link from "@tiptap/extension-link";
 import { useEffect, useRef, useState } from "react";
 import { normalizeArbitraryEmailPreviewAction } from "@/app/emails/actions";
+import { appendArbitraryEmailQuote } from "@/lib/arbitraryEmailQuote";
 import { insertTextAtSelection } from "./template-editor-utils";
 
 type View = "visual" | "html" | "preview";
@@ -19,6 +20,7 @@ interface Props {
   onSubjectChange?: (value: string) => void;
   onHtmlChange?: (value: string) => void;
   previewNormalization?: "arbitrary-email";
+  quotedHtml?: string;
 }
 
 const EMPTY_PREVIEW =
@@ -41,6 +43,7 @@ export function TemplateEditor({
   onSubjectChange,
   onHtmlChange,
   previewNormalization,
+  quotedHtml,
 }: Props) {
   const [internalSubject, setInternalSubject] = useState(initialSubject);
   const [internalHtml, setInternalHtml] = useState(initialHtml);
@@ -76,6 +79,7 @@ export function TemplateEditor({
     content: htmlValue ?? initialHtml,
     immediatelyRender: false,
     editable: !disabled,
+    autofocus: quotedHtml && !disabled ? "start" : false,
     onUpdate: ({ editor }) => {
       const value = editor.getHTML();
       if (onHtmlChangeRef.current) onHtmlChangeRef.current(value);
@@ -118,7 +122,10 @@ export function TemplateEditor({
           String(formData?.get(name) ?? ""),
         ]),
       );
-      const result = await normalizeArbitraryEmailPreviewAction(html, utm);
+      const result = await normalizeArbitraryEmailPreviewAction(
+        appendArbitraryEmailQuote(html, quotedHtml),
+        utm,
+      );
       if (previewRequestRef.current !== request) return;
       if (result.ok) {
         setNormalizedPreview(result.content.html);
@@ -283,6 +290,18 @@ export function TemplateEditor({
           rows={20}
           className="block w-full rounded-md border border-zinc-300 bg-white px-3 py-2 font-mono text-xs dark:border-zinc-700 dark:bg-zinc-900"
         />
+      )}
+
+      {quotedHtml && view !== "preview" && (
+        <section aria-label="Previous email">
+          <hr className="my-4 border-zinc-300 dark:border-zinc-700" />
+          <iframe
+            title="Previous email content"
+            sandbox=""
+            srcDoc={`<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">${quotedHtml}`}
+            className="h-64 w-full rounded-md border border-zinc-200 bg-white dark:border-zinc-800"
+          />
+        </section>
       )}
 
       {view === "preview" && (

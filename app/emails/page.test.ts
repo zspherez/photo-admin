@@ -5,6 +5,14 @@ import test from "node:test";
 const page = readFileSync(new URL("./page.tsx", import.meta.url), "utf8");
 const actions = readFileSync(new URL("./actions.ts", import.meta.url), "utf8");
 
+test("sent custom emails open a follow-up draft, not a send action", () => {
+  assert.match(page, /canFollowUpArbitraryEmail\(email\)[\s\S]*href=\{`\/emails\/new\?followUp=/);
+  const compose = readFileSync(new URL("./new/page.tsx", import.meta.url), "utf8");
+  assert.match(compose, /requireServerActionAuth[\s\S]*where: \{ id: followUpId, \.\.\.arbitraryEmailFollowUpSource \}/);
+  assert.match(compose, /quotedHtml=\{followUp\?\.quote\}/);
+  assert.match(actions, /if \(!reply\) return \{ error:[^}]+\}[\s\S]*appendArbitraryEmailQuote\(reply, quote\)/);
+});
+
 test("emails page has active and recoverable dismissed views", () => {
   assert.match(page, /type EmailView = "active" \| "dismissed"/);
   assert.match(page, /dismissedAt: view === "dismissed" \? \{ not: null \} : null/);
