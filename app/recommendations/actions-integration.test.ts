@@ -150,7 +150,7 @@ test("customize keeps normal templates, explicit send/schedule/queue, and return
   assert.match(page, /runAfterActionableTrajectoryValidation/);
   assert.match(page, /redirect\(capturedTemplate\.errorHref\)/);
   assert.match(actions, /trajectoryContext: context\.trajectoryContext/);
-  assert.match(actions, /intent === "queue"/);
+  assert.match(actions, /intent !== "queue" && intent !== "queue_exact"/);
   assert.match(actions, /getNextNormalOutreachDispatch/);
   assert.match(actions, /getNextMondaySlot/);
   assert.match(form, /value="send"/);

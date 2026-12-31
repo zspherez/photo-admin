@@ -45,6 +45,7 @@ export function CustomizeForm({
   recipientOptions,
   weekend,
   queueLabel,
+  exactScheduleDefault,
   initialIntent,
   followUpMode,
   action,
@@ -54,6 +55,7 @@ export function CustomizeForm({
   recipientOptions: CustomizeRecipientOption[];
   weekend: boolean;
   queueLabel: string;
+  exactScheduleDefault?: string;
   initialIntent: "send" | "queue";
   followUpMode: boolean;
   action: (
@@ -247,7 +249,7 @@ export function CustomizeForm({
           className="rounded-lg border border-blue-200 bg-blue-50 px-4 py-2 text-sm text-blue-900 dark:border-blue-900 dark:bg-blue-950/40 dark:text-blue-200"
         >
           Choose the intended recipient, review the composed email, then queue
-          it for the next normal dispatch.
+          it {exactScheduleDefault ? "for the next dispatch or a specific time." : "for the next normal dispatch."}
         </div>
       )}
       {state.queuedFor && state.selectedContactId === selectedContactId && (
@@ -367,6 +369,33 @@ export function CustomizeForm({
           Cancel
         </LinkButton>
       </div>
+      {exactScheduleDefault && (
+        <details className="space-y-3 rounded-md border border-zinc-200 p-3 dark:border-zinc-800">
+          <summary className="cursor-pointer text-sm font-medium">Choose a specific send time</summary>
+          <label className="block text-sm">
+            Schedule date and time (Eastern Time / ET)
+            <input
+              name="scheduledForET"
+              type="datetime-local"
+              step={60}
+              defaultValue={exactScheduleDefault}
+              className="mt-1 block w-full rounded-md border border-zinc-300 bg-white px-3 py-2 dark:border-zinc-700 dark:bg-zinc-900"
+            />
+          </label>
+          <p className="text-xs text-zinc-500">
+            Weekdays, 9:00 AM to 3:59 PM ET. Emails won&apos;t send before the selected time, but dispatch can be delayed.
+          </p>
+          <PendingSubmitButton
+            name="intent"
+            value="queue_exact"
+            variant="secondary"
+            disabled={!selected?.sendable || !selectedDraft}
+            pendingLabel="Scheduling…"
+          >
+            Schedule at selected time
+          </PendingSubmitButton>
+        </details>
+      )}
     </form>
   );
 }

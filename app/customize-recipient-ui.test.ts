@@ -76,9 +76,9 @@ test("Customize actions validate the selected contact and preserve failures in p
   assert.match(actions, /scheduleOutreach\([\s\S]*getNextMondaySlot\(\)/);
   assert.match(
     actions,
-    /scheduleOutreach\([\s\S]*getNextNormalOutreachDispatch\(\)/,
+    /const queueTime = exactSchedule\?\.date \?\? getNextNormalOutreachDispatch\(\)/,
   );
-  assert.match(actions, /intent === "queue"/);
+  assert.match(actions, /intent !== "queue" && intent !== "queue_exact"/);
   assert.match(actions, /return actionError\(selectedContactId/);
   assert.doesNotMatch(
     actions,
@@ -423,6 +423,11 @@ test("Customize exposes the shared next-dispatch target without changing Send no
   assert.match(form, /name="intent"[\s\S]*value="send"/);
   assert.match(form, /name="intent"[\s\S]*value="queue"/);
   assert.match(form, /\{queueLabel\}/);
+  assert.match(page, /exactScheduleDefault=\{show\.isFestival \? undefined : formatCustomEmailScheduleInput/);
+  assert.match(form, /name="scheduledForET"\s*type="datetime-local"/);
+  const actions = source("app/dashboard/customize/[showId]/[contactId]/actions.ts");
+  assert.match(actions, /const exactSchedule = intent === "queue_exact"\s*\? parseCustomEmailSchedule/);
+  assert.match(actions, /createExactOutreachAlarm\(result\.outreachId, result\.scheduledFor\)/);
   assert.match(form, /Email queued for \{state\.queuedFor\} ET/);
   assert.match(form, /subjectValue=\{selectedDraft\.subject\}/);
   assert.match(form, /htmlValue=\{selectedDraft\.html\}/);
