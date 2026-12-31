@@ -11,6 +11,7 @@ import {
   getOutreachSendabilityBatch,
 } from "@/lib/sendOutreach";
 import {
+  formatCustomEmailScheduleInput,
   formatNextDispatchActionLabel,
   getNextNormalOutreachDispatch,
   isWeekendET,
@@ -532,6 +533,9 @@ export default async function CustomizePage({
             weekend={isWeekendET()}
             initialIntent={initialIntent}
             followUpMode={followUpMode}
+            exactScheduleDefault={show.isFestival ? undefined : formatCustomEmailScheduleInput(
+              getNextNormalOutreachDispatch(),
+            )}
             queueLabel={formatNextDispatchActionLabel(
               getNextNormalOutreachDispatch(),
             )}

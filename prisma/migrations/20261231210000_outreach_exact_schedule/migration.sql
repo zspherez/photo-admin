@@ -1,0 +1,5 @@
+BEGIN;
+
+ALTER TABLE "Outreach" ADD COLUMN "exactSchedule" BOOLEAN NOT NULL DEFAULT false;
+
+COMMIT;

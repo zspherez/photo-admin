@@ -570,6 +570,7 @@ test("arbitrary email migrations are ordered, transactional, and constrained", (
     "20261015160000_festival_b2b",
     "20261101180000_new_year_search",
     "20261125120000_festival_run_search",
+    "20261231210000_outreach_exact_schedule",
   ]);
 
   const migration = readFileSync(

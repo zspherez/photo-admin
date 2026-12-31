@@ -75,6 +75,7 @@ import {
   isCancellableOutreachStatus,
 } from "@/lib/outreachStatus";
 import {
+  isCustomEmailDispatchWindow,
   isStaleOutreachClaim,
   OUTREACH_CLAIM_TIMEOUT_MS,
   OUTREACH_PROVIDER_TRANSACTION_TIMEOUT_MS,
@@ -5308,6 +5309,7 @@ async function claimImmediateOutreach(prep: PreparedOutreach): Promise<ClaimResu
             prep,
             queued.trajectoryRecommendationId,
           ),
+          exactSchedule: false,
           ...(!attempt
             ? {
                contactId: prep.contactId,
@@ -5452,6 +5454,7 @@ async function claimImmediateOutreach(prep: PreparedOutreach): Promise<ClaimResu
           ),
           scheduledFor: null,
           nextAttemptAt: null,
+          exactSchedule: false,
           claimToken,
           claimedAt: now,
           lastAttemptAt: now,
@@ -5495,6 +5498,7 @@ async function claimImmediateOutreach(prep: PreparedOutreach): Promise<ClaimResu
           ),
           scheduledFor: null,
           nextAttemptAt: null,
+          exactSchedule: false,
           claimToken,
           claimedAt: now,
           lastAttemptAt: now,
@@ -5556,6 +5560,7 @@ async function claimImmediateOutreach(prep: PreparedOutreach): Promise<ClaimResu
             error: null,
             scheduledFor: null,
             nextAttemptAt: null,
+            exactSchedule: false,
             claimToken,
             claimedAt: now,
             lastAttemptAt: now,
@@ -5604,6 +5609,7 @@ async function claimImmediateOutreach(prep: PreparedOutreach): Promise<ClaimResu
           ),
           scheduledFor: null,
           nextAttemptAt: null,
+          exactSchedule: false,
           claimToken,
           claimedAt: now,
           lastAttemptAt: now,
@@ -5683,6 +5689,7 @@ async function claimImmediateOutreach(prep: PreparedOutreach): Promise<ClaimResu
           ),
           scheduledFor: null,
           nextAttemptAt: null,
+          exactSchedule: false,
           claimToken,
           claimedAt: now,
           lastAttemptAt: now,
@@ -7400,8 +7407,16 @@ async function scheduledOutreachResult(
 async function schedulePreparedOutreach(
   prep: PreparedOutreach,
   scheduledFor: Date,
+  exactSchedule = false,
 ): Promise<SendOutreachOutput> {
   const now = new Date();
+  if (
+    exactSchedule &&
+    (!Number.isFinite(scheduledFor.getTime()) ||
+      scheduledFor <= now || !isCustomEmailDispatchWindow(scheduledFor))
+  ) {
+    return { ok: false, error: "Choose a future weekday between 9:00 AM and 3:59 PM ET" };
+  }
 
   return withSerializableRetry(async (tx): Promise<SendOutreachOutput> => {
     const [show, associations] = await Promise.all([
@@ -7425,6 +7440,9 @@ async function schedulePreparedOutreach(
       }),
     ]);
     if (!show) return { ok: false, error: "Show not found" };
+    if (exactSchedule && show.isFestival) {
+      return { ok: false, error: "Specific scheduling is only available for standard outreach" };
+    }
     const templatePurposeBlocked = preparedTemplatePurposeBlockingReason(
       show,
       prep,
@@ -7549,6 +7567,7 @@ async function schedulePreparedOutreach(
           prep.expectedRecipientIdentity,
         ) &&
         scheduled.scheduledFor?.getTime() === scheduledFor.getTime() &&
+        scheduled.exactSchedule === exactSchedule &&
         sameOrderedStrings(scheduledCoverage, prep.coveredArtistIds)
       ) {
         const recommendationId = resolveTrajectoryRecommendationAttribution(
@@ -7672,6 +7691,7 @@ async function schedulePreparedOutreach(
           error: null,
           scheduledFor,
           nextAttemptAt: scheduledFor,
+          exactSchedule,
           claimedAt: null,
           claimToken: null,
           idempotencyKey,
@@ -7802,6 +7822,7 @@ async function schedulePreparedOutreach(
           ),
           scheduledFor,
           nextAttemptAt: scheduledFor,
+          exactSchedule,
           claimedAt: null,
           claimToken: null,
           attemptCount: 0,
@@ -7837,6 +7858,7 @@ async function schedulePreparedOutreach(
           ),
           scheduledFor,
           nextAttemptAt: scheduledFor,
+          exactSchedule,
           claimedAt: null,
           claimToken: null,
           attemptCount: 0,
@@ -7881,6 +7903,7 @@ async function schedulePreparedOutreach(
             error: null,
             scheduledFor,
             nextAttemptAt: scheduledFor,
+            exactSchedule,
             claimedAt: null,
             claimToken: null,
             ...trajectoryAttributionData(
@@ -7926,6 +7949,7 @@ async function schedulePreparedOutreach(
           ),
           scheduledFor,
           nextAttemptAt: scheduledFor,
+          exactSchedule,
           claimedAt: null,
           claimToken: null,
           idempotencyKey: identity.idempotencyKey,
@@ -7998,6 +8022,7 @@ async function schedulePreparedOutreach(
           ),
           scheduledFor,
           nextAttemptAt: scheduledFor,
+          exactSchedule,
           claimedAt: null,
           claimToken: null,
           attemptCount: 0,
@@ -8034,6 +8059,7 @@ async function schedulePreparedOutreach(
         status: "scheduled",
         scheduledFor,
         nextAttemptAt: scheduledFor,
+        exactSchedule,
         idempotencyKey: identity.idempotencyKey,
       },
     });
@@ -8044,10 +8070,11 @@ async function schedulePreparedOutreach(
 export async function scheduleOutreach(
   input: SendOutreachInput,
   scheduledFor: Date,
+  exactSchedule = false,
 ): Promise<SendOutreachOutput> {
   const prep = await prepareOriginalOutreach(input);
   if ("error" in prep) return { ok: false, ...prep };
-  return schedulePreparedOutreach(prep, scheduledFor);
+  return schedulePreparedOutreach(prep, scheduledFor, exactSchedule);
 }
 
 export async function scheduleFestivalManagerOutreach(
@@ -8103,6 +8130,7 @@ export async function scheduleFollowUp(
   scheduledFor: Date,
   trajectoryContext?: TrajectoryActionContext,
   overrides: FollowUpContentOverrides = {},
+  exactSchedule = false,
 ): Promise<SendOutreachOutput> {
   const prep = await prepareFollowUpOutreach(
     parentOutreachId,
@@ -8110,7 +8138,7 @@ export async function scheduleFollowUp(
     overrides,
   );
   if ("error" in prep) return { ok: false, ...prep };
-  return schedulePreparedOutreach(prep, scheduledFor);
+  return schedulePreparedOutreach(prep, scheduledFor, exactSchedule);
 }
 
 export interface CancelScheduledOutreachResult {
@@ -8181,6 +8209,7 @@ export async function cancelScheduledOutreach(
         error: null,
         scheduledFor: null,
         nextAttemptAt: null,
+        exactSchedule: false,
         claimedAt: null,
         claimToken: null,
       },
@@ -8208,7 +8237,7 @@ export async function cancelScheduledOutreach(
   });
 }
 
-async function claimScheduledOutreach(outreachId: string): Promise<ClaimResult> {
+async function claimScheduledOutreach(outreachId: string, exactOnly = false): Promise<ClaimResult> {
   const now = new Date();
   const staleBefore = new Date(now.getTime() - OUTREACH_CLAIM_TIMEOUT_MS);
   return withSerializableRetry(async (tx) => {
@@ -8251,6 +8280,8 @@ async function claimScheduledOutreach(outreachId: string): Promise<ClaimResult> 
 
     const dispatchAt = outreach.nextAttemptAt ?? outreach.scheduledFor;
     const due =
+      (!exactOnly || outreach.exactSchedule) &&
+      (!outreach.exactSchedule || isCustomEmailDispatchWindow(now)) &&
       !!dispatchAt &&
       dispatchAt <= now &&
       (outreach.status === "scheduled" ||
@@ -8526,8 +8557,9 @@ async function claimScheduledOutreach(outreachId: string): Promise<ClaimResult> 
 
 export async function dispatchScheduledOutreach(
   outreachId: string,
+  exactOnly = false,
 ): Promise<SendOutreachOutput> {
-  const claim = await claimScheduledOutreach(outreachId);
+  const claim = await claimScheduledOutreach(outreachId, exactOnly);
   const result =
     claim.kind === "complete"
       ? claim.result

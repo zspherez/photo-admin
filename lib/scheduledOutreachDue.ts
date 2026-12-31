@@ -1,14 +1,18 @@
 import { db } from "@/lib/db";
 import {
   getOutreachRecoveryCutoff,
+  isCustomEmailDispatchWindow,
   OUTREACH_CLAIM_TIMEOUT_MS,
 } from "@/lib/schedule";
 
-type DispatchMode = "morning" | "recovery" | "manual";
+type DispatchMode = "morning" | "recovery" | "manual" | "exact";
 
 export function scheduledOutreachDueWhere(mode: DispatchMode, now: Date) {
   const staleBefore = new Date(now.getTime() - OUTREACH_CLAIM_TIMEOUT_MS);
   return {
+    ...(mode === "manual" && isCustomEmailDispatchWindow(now)
+      ? {}
+      : { exactSchedule: mode === "exact" }),
     OR: [
       {
         status: "scheduled",

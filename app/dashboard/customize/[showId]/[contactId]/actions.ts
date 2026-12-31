@@ -23,11 +23,13 @@ import {
   sendOutreach,
 } from "@/lib/sendOutreach";
 import { normalizeEmail, normalizeEmails } from "@/lib/resend";
+import { createExactOutreachAlarm } from "@/lib/customEmailAlarm";
 import {
   formatScheduledTime,
   getNextMondaySlot,
   getNextNormalOutreachDispatch,
   isWeekendET,
+  parseCustomEmailSchedule,
 } from "@/lib/schedule";
 import { refreshWorkflowViews } from "@/lib/workflowRefresh";
 import type { TrajectoryActionContext } from "@/lib/trajectoryActiveRun";
@@ -93,9 +95,17 @@ export async function sendCustom(
     return actionError(selectedContactId, "Unknown recipient delivery mode");
   }
   const intent = String(formData.get("intent") ?? "send");
-  if (intent !== "send" && intent !== "queue") {
+  if (intent !== "send" && intent !== "queue" && intent !== "queue_exact") {
     return actionError(selectedContactId, "Unknown email action");
   }
+  const exactSchedule = intent === "queue_exact"
+    ? parseCustomEmailSchedule(String(formData.get("scheduledForET") ?? ""))
+    : null;
+  if (exactSchedule && !exactSchedule.ok) {
+    return actionError(selectedContactId, exactSchedule.error);
+  }
+  const queue = intent !== "send";
+  const queueTime = exactSchedule?.date ?? getNextNormalOutreachDispatch();
 
   if (!showId || !contextContactId || !selectedContactId) {
     return actionError(selectedContactId, "Select an email recipient");
@@ -267,16 +277,17 @@ export async function sendCustom(
 
   const capturedResult = await captureTrajectoryAction(returnTo, () =>
     context.parentOutreachId
-      ? intent === "queue"
+      ? queue
         ? scheduleFollowUp(
             context.parentOutreachId,
-            getNextNormalOutreachDispatch(),
+            queueTime,
             context.trajectoryContext ?? undefined,
             {
               subjectOverride,
               htmlOverride,
               recipientDeliveryMode: recipientDeliveryModeValue,
             },
+            exactSchedule !== null,
           )
         : isWeekendET()
           ? scheduleFollowUp(
@@ -298,7 +309,7 @@ export async function sendCustom(
                 recipientDeliveryMode: recipientDeliveryModeValue,
               },
             )
-      : intent === "queue"
+      : queue
         ? scheduleOutreach(
             {
               showId,
@@ -310,7 +321,8 @@ export async function sendCustom(
               expectedRecipientIdentity,
               trajectoryContext: context.trajectoryContext ?? undefined,
             },
-            getNextNormalOutreachDispatch(),
+            queueTime,
+            exactSchedule !== null,
           )
         : isWeekendET()
           ? scheduleOutreach(
@@ -352,8 +364,15 @@ export async function sendCustom(
     );
   }
 
+  if (exactSchedule && result.outreachId && result.scheduledFor) {
+    try {
+      await createExactOutreachAlarm(result.outreachId, result.scheduledFor);
+    } catch (error) {
+      console.error("Exact outreach alarm creation failed; using weekday recovery", result.outreachId, error);
+    }
+  }
   refreshWorkflowViews(returnTo, ["/outreach", festivalReturnPath(showId)]);
-  if (intent === "queue" && result.scheduledFor) {
+  if (queue && result.scheduledFor) {
     return {
       error: null,
       queuedFor: formatScheduledTime(result.scheduledFor),
